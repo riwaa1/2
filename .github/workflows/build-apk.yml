@@ -58,6 +58,7 @@ jobs:
         run: |
           set -e
           bash native-android.sh
+          find android/app/src/main/java -name MainActivity.java -exec sed -i 's/protected void onPause()/public void onPause()/' {} +
           mkdir -p android/app/src/main/res/raw
           [ -f riwaa_notify.mp3 ] && cp riwaa_notify.mp3 android/app/src/main/res/raw/riwaa_notify.mp3 || true
           for f in adhan.mp3 adhan_*.mp3; do
