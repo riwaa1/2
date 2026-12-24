@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة تحكم رِواء</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0E1514;--bg2:#16211F;--bg3:#1D2B28;--line:#26352F;--tx:#E6EDEA;--mut:#93A59F;--gold:#C9A961;--ok:#3FA58B;--bad:#D9534F}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.7 'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif}
+header{position:sticky;top:0;z-index:20;background:rgba(14,21,20,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+h1{font-size:17px;margin:0;color:var(--gold);flex:1}
+h3{margin:0 0 10px;font-size:16px}h4{margin:0 0 8px;color:var(--gold)}
+nav{display:flex;gap:6px;overflow-x:auto;padding-top:10px;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+.tb{flex:none;background:transparent;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:5px 14px;font:inherit;cursor:pointer}
+.tb.on{background:var(--gold);color:#1B2623;border-color:var(--gold);font-weight:600}
+main{max-width:980px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.card{display:block;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.grid .card{margin:0}.stat{text-align:center;color:var(--mut)}.stat b{display:block;font-size:28px;color:var(--gold);line-height:1.3}
+.btn{background:var(--gold);color:#1B2623;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer;display:inline-block}
+.btn.g{background:transparent;color:var(--tx);border:1px solid var(--line);font-weight:500}
+.btn.d{background:transparent;color:#ff8a84;border:1px solid #5a2d2b;font-weight:500}
+.btn.s{padding:3px 11px;font-size:13px}
+input,textarea,select{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(201,169,97,.45)}
+textarea{min-height:90px;resize:vertical}
+input[type=checkbox]{width:auto}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left;font-size:13px}
+label.f{display:block;margin-bottom:10px;font-size:13px;color:var(--mut)}label.f>*{margin-top:4px;color:var(--tx)}label.f.row{color:var(--tx)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.item{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.item:first-child{border-top:0}
+.chip{display:inline-block;background:var(--bg3);border:1px solid var(--line);border-radius:99px;padding:0 10px;font-size:12px;color:var(--mut)}
+.mut{color:var(--mut)}.s{font-size:12px}.c{text-align:center}
+.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.prev{background:var(--gold);color:#1B2623;padding:8px 12px;border-radius:10px;text-align:center;font-weight:600;margin-bottom:10px}
+.sw{position:relative;display:inline-block;width:42px;height:24px;flex:none}.sw input{display:none}
+.sw i{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--line);border-radius:99px;transition:.2s;cursor:pointer}
+.sw i:before{content:"";position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--ok)}.sw input:checked+i:before{right:21px}
+.modal{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.box{background:var(--bg2);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:18px;width:100%;max-width:560px;max-height:92vh;overflow:auto}
+@media(min-width:640px){.modal{align-items:center}.box{border-radius:18px}}
+.login{max-width:380px;margin:12vh auto 0}.login h1{margin-bottom:6px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--bg3);border:1px solid var(--line);padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast.bad{border-color:var(--bad);color:#ffb3ae}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toast"></div>
+<script>
+const SB='https://jnftolskchqkynuakdob.supabase.co',KEY='sb_publishable_-HeapOhzEWPbsIIwJsqYHg_5fjE0j5L';
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=null;try{S=JSON.parse(localStorage.getItem('rwa'))}catch(e){}
+let D={a:[],c:{}},tab='home',q='',cf='',pg=0,sel=new Set(),ready=false,LE='',ak='',AU=null;
+const TABS=[['home','الرئيسية'],['adhkar','الأذكار'],['mz','المؤذنون'],['notice','الإعلانات'],['rem','التذكيرات'],['ui','الواجهة'],['adv','متقدم']];
+const PR=[['Fajr','الفجر'],['Sunrise','الشروق'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
+const RDEF={adhan:{on:true,text:'حان وقت صلاة {p}'},morning:{on:true,at:'Sunrise',off:0,cat:'الصباح',text:'حان وقت أذكار الصباح، ابدأ يومك بذكر الله.'},evening:{on:true,at:'Asr',off:15,cat:'المساء',text:'حان وقت أذكار المساء.'},sleep:{on:true,at:'Isha',off:60,cat:'النوم',text:'لا تنسَ أذكار النوم قبل أن تنام.'}};
+const RN={adhan:'تنبيه الأذان',morning:'أذكار الصباح',evening:'أذكار المساء',sleep:'أذكار النوم'};
+const CF={announcement:['شريط الإعلان',[{k:'show',l:'إظهار الإعلان في التطبيق',t:'bool'},{k:'text',l:'نص الإعلان',t:'area'}]],maintenance:['وضع الصيانة',[{k:'on',l:'تفعيل الصيانة (يغلق التطبيق أمام الجميع)',t:'bool'},{k:'text',l:'رسالة الصيانة',t:'area'}]],welcome:['شاشة الترحيب',[{k:'show',l:'إظهار الشاشة',t:'bool'},{k:'title',l:'العنوان'},{k:'text',l:'النص',t:'area'}]],sfx:['المؤثرات الصوتية',[{k:'on',l:'تفعيل المؤثرات عند اللمس',t:'bool'}]]};
+const FA=[{k:'category',l:'التصنيف',list:'cats',r:1},{k:'title',l:'العنوان (اختياري)'},{k:'body',l:'نص الذكر',t:'area',r:1},{k:'times',l:'عدد التكرار',t:'num'},{k:'sort',l:'الترتيب',t:'num'},{k:'active',l:'مفعّل',t:'bool'}];
+const FM=[{k:'name',l:'اسم المؤذن',r:1},{k:'key',l:'المفتاح (a-z و 0-9 و _) يطابق adhan/المفتاح.mp3',m:1,p:'[a-z0-9_]+'},{k:'url',l:'رابط صوت للاستماع التجريبي (اختياري)',m:1},{k:'on',l:'مفعّل',t:'bool'}];
+const cl=o=>{const r={};Object.keys(o).forEach(k=>{if(o[k]!==''&&o[k]!=null)r[k]=o[k]});return r};
+const MZ=()=>(D.c.muezzins||[]).slice(),cats=()=>[...new Set(D.a.map(x=>x.category).filter(Boolean))];
+const fa=()=>{const s=q.trim();return D.a.filter(x=>(!cf||x.category===cf)&&(!s||[x.title,x.body,x.category].join(' ').includes(s)))};
+const sortA=()=>D.a.sort((x,y)=>(x.category||'').localeCompare(y.category||'','ar')||(x.sort||0)-(y.sort||0)||x.id-y.id);
+
+function toast(m,bad){const t=$('#toast');t.textContent=m;t.className=bad?'bad show':'show';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',3500)}
+/* ---------- الاتصال والمصادقة ---------- */
+function keep(j){S={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,email:(j.user&&j.user.email)||(S&&S.email)||''};localStorage.setItem('rwa',JSON.stringify(S))}
+async function auth(body,type){const r=await fetch(SB+'/auth/v1/token?grant_type='+type,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||'تعذّر تسجيل الدخول');keep(j)}
+function out(){S=null;ready=false;localStorage.removeItem('rwa');render()}
+async function tok(){if(!S)throw new Error('سجّل الدخول أولاً');if(Date.now()>S.exp){try{await auth({refresh_token:S.rt},'refresh_token')}catch(e){out();throw new Error('انتهت الجلسة، سجّل الدخول من جديد')}}return S.at}
+async function api(p,o){o=o||{};const t=await tok(),r=await fetch(SB+'/rest/v1/'+p,{method:o.method||'GET',body:o.body,headers:Object.assign({apikey:KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=representation'},o.h||{})});const x=await r.text();if(!r.ok){let m=x;try{m=JSON.parse(x).message||x}catch(e){}throw new Error(m)}return x?JSON.parse(x):null}
+async function load(){const r=await Promise.all([api('adhkar?select=*&order=category.asc,sort.asc,id.asc'),api('app_config?select=key,value')]);D.a=r[0]||[];D.c={};(r[1]||[]).forEach(x=>D.c[x.key]=x.value);sortA();LE=''}
+async function setC(k,v){await api('app_config?on_conflict=key',{method:'POST',body:JSON.stringify({key:k,value:v}),h:{Prefer:'resolution=merge-duplicates,return=representation'}});D.c[k]=v}
+async function delC(k){await api('app_config?key=eq.'+encodeURIComponent(k),{method:'DELETE'});delete D.c[k]}
+async function patchA(id,o){const r=await api('adhkar?id=eq.'+id,{method:'PATCH',body:JSON.stringify(o)});Object.assign(D.a.find(x=>x.id===id),(r&&r[0])||o)}
+async function addA(o){const r=await api('adhkar',{method:'POST',body:JSON.stringify(o)});D.a.push(...r);sortA()}
+async function delA(ids){await api('adhkar?id=in.('+ids.join(',')+')',{method:'DELETE'});D.a=D.a.filter(x=>!ids.includes(x.id));ids.forEach(i=>sel.delete(i))}
+async function move(id,d){const x=D.a.find(y=>y.id===id),g=D.a.filter(y=>y.category===x.category),i=g.indexOf(x),j=i+d;if(j<0||j>=g.length)return;g.splice(i,1);g.splice(j,0,x);await Promise.all(g.map((y,n)=>y.sort!==(n+1)*10?patchA(y.id,{sort:(n+1)*10}):null).filter(Boolean));sortA()}
+async function run(f,ok){try{await f();if(ok)toast(ok)}catch(e){toast(e.message,1)}render()}
+const run2=f=>Promise.resolve().then(f).then(()=>drawList()).catch(e=>toast(e.message,1));
+function dl(n,o){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+/* ---------- نماذج ---------- */
+function fld(f,v){const n='name="'+f.k+'"'+(f.r?' required':'')+(f.p?' pattern="'+f.p+'"':''),cls=f.m?' class="mono"':'';let c;
+ if(f.t==='bool')return '<label class="f row"><span class="sw"><input type="checkbox" name="'+f.k+'"'+(v?' checked':'')+'><i></i></span>'+esc(f.l)+'</label>';
+ if(f.t==='area')c='<textarea '+n+cls+'>'+esc(v)+'</textarea>';
+ else if(f.t==='sel')c='<select '+n+'>'+f.o.map(o=>'<option value="'+esc(o[0])+'"'+(o[0]==v?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';
+ else c='<input '+n+cls+' type="'+(f.t==='num'?'number':'text')+'" value="'+esc(v)+'"'+(f.list?' list="'+f.list+'"':'')+'>';
+ return '<label class="f">'+esc(f.l)+c+'</label>'}
+function collect(root,fs){const o={};fs.forEach(f=>{const e=root.querySelector('[name="'+f.k+'"]');if(!e)return;o[f.k]=f.t==='bool'?e.checked:f.t==='num'?(e.value===''?null:+e.value):e.value.trim()});return o}
+function dlg(title,fs,v,save){const m=document.createElement('div');m.className='modal';m.innerHTML='<div class="box"><h3>'+esc(title)+'</h3><form>'+fs.map(f=>fld(f,v[f.k])).join('')+'<div class="row"><button class="btn">حفظ</button><button type="button" class="btn g" data-x="1">إلغاء</button></div></form></div>';document.body.appendChild(m);
+ m.onclick=e=>{if(e.target===m||e.target.dataset.x)m.remove()};
+ m.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await save(collect(m,fs));m.remove();toast('تم الحفظ');render()}catch(x){toast(x.message,1)}}}
+/* ---------- العروض ---------- */
+const card=(t,b)=>'<section class="card">'+(t?'<h3>'+t+'</h3>':'')+b+'</section>';
+const sw=(a,id,on,k)=>'<label class="sw"><input type="checkbox" data-a="'+a+'"'+(id!=null?' data-id="'+esc(id)+'"':'')+(k?' data-k="'+k+'"':'')+(on?' checked':'')+'><i></i></label>';
+const bt=(a,id,t,c)=>'<button class="btn g s'+(c?' '+c:'')+'" data-a="'+a+'" data-id="'+id+'">'+t+'</button>';
+function vLogin(){return '<form class="card login" id="lg"><h1>لوحة تحكم رِواء</h1><p class="mut">سجّل الدخول بحساب المشرف.</p><label class="f">البريد الإلكتروني<input name="e" type="email" required autocomplete="username"></label><label class="f">كلمة المرور<input name="p" type="password" required autocomplete="current-password"></label><button class="btn" style="width:100%">دخول</button></form>'}
+function vHome(){const A=D.a,m=D.c.muezzins||[],mt=D.c.maintenance||{},an=D.c.announcement||{},w=[];
+ if(!m.some(x=>x.on!==false))w.push('لا يوجد مؤذن مفعّل.');if(an.show&&!an.text)w.push('الإعلان مفعّل لكن نصّه فارغ.');if(mt.on)w.push('وضع الصيانة مفعّل: التطبيق مغلق أمام المستخدمين.');
+ return (LE?card('تعذّر تحميل البيانات','<p>'+esc(LE)+'</p><p class="mut">تأكد من تشغيل ملف supabase-admin-setup.sql ومن إضافة بريدك إلى جدول admins.</p>'):'')
+ +'<div class="grid">'+[['الأذكار',A.length],['المفعّلة',A.filter(x=>x.active).length],['التصنيفات',cats().length],['المؤذنون',m.filter(x=>x.on!==false).length+'/'+m.length]].map(s=>'<div class="card stat"><b>'+s[1]+'</b>'+s[0]+'</div>').join('')+'</div>'
+ +(w.length?'<div style="height:12px"></div>'+card('تنبيهات','<ul style="margin:0;padding-inline-start:18px">'+w.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'):'')
+ +'<div style="height:12px"></div>'+card('تحكم سريع','<div class="item"><div style="flex:1"><b>وضع الصيانة</b><div class="mut">يغلق التطبيق برسالة صيانة</div></div>'+sw('tg',null,mt.on,'maintenance:on')+'</div><div class="item"><div style="flex:1"><b>شريط الإعلان</b><div class="mut">يظهر أعلى التطبيق</div></div>'+sw('tg',null,an.show,'announcement:show')+'</div>')
+ +card('','<div class="row"><button class="btn g" data-a="reload">تحديث البيانات</button><button class="btn g" data-a="bk">نسخة احتياطية كاملة</button></div>')}
+function vAdhkar(){return card('','<div class="row"><input id="q" placeholder="بحث في الأذكار…" value="'+esc(q)+'" style="flex:1;min-width:150px"><select id="cf" style="width:auto"><option value="">كل التصنيفات</option>'+cats().map(c=>'<option'+(c===cf?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div><div class="row" style="margin-top:10px"><button class="btn" data-a="add">+ إضافة ذكر</button><button class="btn g" data-a="imp">استيراد</button><button class="btn g" data-a="exp">تصدير</button></div>')+card('','<div class="row" id="bulk"></div><div id="lst"></div><div class="row" id="pgr" style="justify-content:center"></div>')}
+function pageRows(){const L=fa();return L.slice(pg*40,pg*40+40)}
+function drawList(){const e=$('#lst');if(!e)return;const L=fa(),n=Math.max(1,Math.ceil(L.length/40));if(pg>=n)pg=n-1;
+ e.innerHTML=pageRows().map(x=>'<div class="item"><input type="checkbox" data-a="sel" data-id="'+x.id+'"'+(sel.has(x.id)?' checked':'')+'><div style="flex:1;min-width:0"><div class="row"><span class="chip">'+esc(x.category)+'</span>'+(x.title?'<b>'+esc(x.title)+'</b>':'')+'<span class="chip">×'+esc(x.times==null?1:x.times)+'</span></div><div class="mut clip">'+esc(x.body)+'</div><div class="row" style="margin-top:6px">'+sw('act',x.id,x.active)+bt('up',x.id,'▲')+bt('down',x.id,'▼')+bt('edit',x.id,'تعديل')+bt('dup',x.id,'نسخ')+bt('del',x.id,'حذف','d')+'</div></div></div>').join('')||'<p class="mut c">لا توجد أذكار مطابقة.</p>';
+ $('#bulk').innerHTML=sel.size?'<b>'+sel.size+' محدد</b>'+['bon|تفعيل','boff|تعطيل','bmv|نقل لتصنيف','bdel|حذف','bclr|إلغاء'].map(s=>{s=s.split('|');return '<button class="btn g s'+(s[0]==='bdel'?' d':'')+'" data-a="'+s[0]+'">'+s[1]+'</button>'}).join(''):'<button class="btn g s" data-a="bpg">تحديد الصفحة</button>';
+ $('#pgr').innerHTML='<button class="btn g s" data-a="pgp"'+(pg?'':' disabled')+'>السابق</button><span class="mut s">'+L.length+' ذكر · صفحة '+(pg+1)+'/'+n+'</span><button class="btn g s" data-a="pgn"'+(pg<n-1?'':' disabled')+'>التالي</button>'}
+function vMz(){const M=MZ();return card('المؤذنون','<p class="mut">يظهر المؤذن المفعّل في قائمة التطبيق. المفتاح يربطه بملف الأذان المدمج أو المحمَّل.</p><button class="btn" data-a="mzadd">+ إضافة مؤذن</button>'+M.map((m,i)=>'<div class="item"><div style="flex:1;min-width:0"><b>'+esc(m.name)+'</b> <span class="chip mono">'+esc(m.key||'—')+'</span><div class="mut clip mono">'+esc(m.url||'')+'</div><div class="row" style="margin-top:6px">'+sw('mzon',i,m.on!==false)+(m.url?bt('mzplay',i,'استماع'):'')+bt('mzup',i,'▲')+bt('mzdn',i,'▼')+bt('mzed',i,'تعديل')+bt('mzrm',i,'حذف','d')+'</div></div></div>').join(''))}
+function cform(key,title,fs,v){return '<form class="card" data-k="'+key+'"><h3>'+title+'</h3>'+(key==='announcement'?'<div class="prev">'+esc(v.text||'معاينة شريط الإعلان')+'</div>':'')+fs.map(f=>fld(f,v[f.k])).join('')+'<button class="btn">حفظ</button></form>'}
+const vNotice=()=>Object.keys(CF).map(k=>cform(k,CF[k][0],CF[k][1],D.c[k]||(k==='sfx'?{on:true}:{}))).join('');
+const RF=r=>[{k:r+'.on',l:'مفعّل',t:'bool'}].concat(r==='adhan'?[]:[{k:r+'.at',l:'بعد وقت',t:'sel',o:PR},{k:r+'.off',l:'الإزاحة بالدقائق (سالب = قبل الوقت)',t:'num'},{k:r+'.cat',l:'التصنيف الذي يفتحه التذكير'}],[{k:r+'.text',l:'نص التذكير'+(r==='adhan'?' ({p} = اسم الصلاة)':''),t:'area'}]);
+function vRem(){const R=D.c.reminders||{};return '<form class="card" data-k="reminders"><h3>التذكيرات</h3><p class="mut">الحقول الفارغة تعود إلى القيم الافتراضية.</p>'+Object.keys(RN).map(r=>{const v=Object.assign({},RDEF[r],R[r]||{});return '<div class="sub"><h4>'+RN[r]+'</h4>'+RF(r).map(f=>fld(f,v[f.k.split('.')[1]])).join('')+'</div>'}).join('')+'<button class="btn">حفظ</button></form>'}
+function remVals(f){const R={};Object.keys(RN).forEach(r=>{const o=collect(f,RF(r)),x={};Object.keys(o).forEach(k=>x[k.split('.')[1]]=o[k]);R[r]=x});return R}
+function vUi(){const u=D.c.ui||{},t=u.texts||{};return '<form class="card" data-k="ui"><h3>تخصيص الواجهة</h3><p class="mut">للمتقدمين: إخفاء عناصر ونصوص بمحددات CSS. جرّب أثر أي تغيير على التطبيق قبل الاعتماد عليه.</p>'+fld({k:'hide',l:'عناصر مخفية (محدد CSS في كل سطر)',t:'area',m:1},(u.hide||[]).join('\n'))+fld({k:'texts',l:'تغيير نصوص (محدد => النص، في كل سطر)',t:'area'},Object.keys(t).map(k=>k+' => '+t[k]).join('\n'))+fld({k:'css',l:'CSS مخصص',t:'area',m:1},u.css||'')+'<button class="btn">حفظ</button></form>'}
+function uiVals(f){const o=collect(f,[{k:'hide',t:'area'},{k:'texts',t:'area'},{k:'css',t:'area'}]),T={};o.texts.split('\n').forEach(l=>{const i=l.indexOf('=>');if(i>0)T[l.slice(0,i).trim()]=l.slice(i+2).trim()});return{hide:o.hide.split('\n').map(s=>s.trim()).filter(Boolean),texts:T,css:o.css}}
+function vAdv(){const ks=Object.keys(D.c).sort();if(ak&&ak!=='__new'&&!(ak in D.c))ak='';
+ return card('إعدادات متقدمة (JSON)','<div class="row"><select id="ak" style="flex:1"><option value="">اختر مفتاحاً…</option>'+ks.map(k=>'<option'+(k===ak?' selected':'')+'>'+esc(k)+'</option>').join('')+'</select><button class="btn g" data-a="knew">+ مفتاح جديد</button></div>'+(ak?'<form data-k="adv" style="margin-top:12px"><label class="f">المفتاح<input name="k" class="mono" value="'+esc(ak==='__new'?'':ak)+'"'+(ak==='__new'?'':' readonly')+'></label><label class="f">القيمة (JSON)<textarea name="v" class="mono" style="min-height:240px">'+esc(ak==='__new'?'{}':JSON.stringify(D.c[ak],null,2))+'</textarea></label><div class="row"><button class="btn">حفظ</button>'+(ak==='__new'?'':'<button type="button" class="btn d" data-a="kdel">حذف المفتاح</button>')+'</div></form>':''))
+ +card('النسخ الاحتياطي والاستعادة','<div class="row"><button class="btn g" data-a="bk">تصدير الكل</button><label class="btn g">استعادة من ملف<input type="file" id="rf" accept=".json" hidden></label></div>')}
+function view(){return{home:vHome,adhkar:vAdhkar,mz:vMz,notice:vNotice,rem:vRem,ui:vUi,adv:vAdv}[tab]()}
+function render(){const A=$('#app');if(!S){A.innerHTML=vLogin();return}
+ A.innerHTML='<header><div class="row"><h1>لوحة تحكم رِواء</h1><span class="mut s">'+esc(S.email)+'</span><button class="btn g s" data-a="out">خروج</button></div><nav>'+TABS.map(t=>'<button class="tb'+(t[0]===tab?' on':'')+'" data-a="tab" data-id="'+t[0]+'">'+t[1]+'</button>').join('')+'</nav></header><main>'+(ready?view():'<p class="mut c">جارٍ التحميل…</p>')+'</main><datalist id="cats">'+cats().map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist>';
+ if(ready&&tab==='adhkar')drawList()}
+async function boot(){render();try{await load()}catch(e){LE=e.message;toast(e.message,1)}ready=true;render()}
+/* ---------- الإجراءات ---------- */
+function act(a,id,el){const n=+id,x=D.a.find(y=>y.id===n),on=el.checked,M=MZ(),cp=y=>({category:y.category,title:y.title,body:y.body,times:y.times,sort:(y.sort||0)+1,active:y.active});
+ switch(a){
+ case'tab':tab=id;render();break;
+ case'out':out();break;
+ case'reload':ready=false;boot();break;
+ case'tg':{const p=el.dataset.k.split(':');run(()=>setC(p[0],Object.assign({},D.c[p[0]]||{},{[p[1]]:on})),'تم');break}
+ case'add':dlg('ذكر جديد',FA,{times:1,sort:0,active:true,category:cf},v=>addA(cl(v)));break;
+ case'edit':dlg('تعديل الذكر',FA,x,v=>patchA(n,v));break;
+ case'dup':run(()=>addA(cl(cp(x))),'تم النسخ');break;
+ case'del':if(confirm('حذف هذا الذكر نهائياً؟'))run(()=>delA([n]),'تم الحذف');break;
+ case'up':run2(()=>move(n,-1));break;
+ case'down':run2(()=>move(n,1));break;
+ case'act':run2(()=>patchA(n,{active:on}));break;
+ case'sel':on?sel.add(n):sel.delete(n);drawList();break;
+ case'bpg':pageRows().forEach(y=>sel.add(y.id));drawList();break;
+ case'bclr':sel.clear();drawList();break;
+ case'bon':case'boff':run(()=>Promise.all([...sel].map(i=>patchA(i,{active:a==='bon'}))),'تم');break;
+ case'bmv':{const c=prompt('انقل المحدد إلى التصنيف:');if(c&&c.trim())run(()=>Promise.all([...sel].map(i=>patchA(i,{category:c.trim()}))),'تم النقل');break}
+ case'bdel':if(confirm('حذف '+sel.size+' ذكر نهائياً؟'))run(()=>delA([...sel]),'تم الحذف');break;
+ case'pgp':pg--;drawList();break;
+ case'pgn':pg++;drawList();break;
+ case'exp':dl('riwaa-adhkar.json',D.a.map(y=>({category:y.category,title:y.title,body:y.body,times:y.times,active:y.active,sort:y.sort})));break;
+ case'imp':dlg('استيراد أذكار',[{k:'j',l:'ألصق مصفوفة JSON مثل: [{"category":"الصباح","body":"…","times":3}]',t:'area',m:1}],{},async v=>{let r;try{r=JSON.parse(v.j)}catch(e){throw new Error('JSON غير صالح')}if(!Array.isArray(r))throw new Error('يجب أن يكون المحتوى مصفوفة');r=r.map(y=>({category:String(y.category||'').trim(),title:y.title||null,body:String(y.body||'').trim(),times:y.times==null?1:+y.times,active:y.active!==false,sort:+y.sort||0})).filter(y=>y.category&&y.body);if(!r.length)throw new Error('لا توجد عناصر صالحة (category و body مطلوبان)');const z=await api('adhkar',{method:'POST',body:JSON.stringify(r)});D.a.push(...z);sortA()});break;
+ case'mzadd':dlg('مؤذن جديد',FM,{on:true},v=>{M.push(cl(v));return setC('muezzins',M)});break;
+ case'mzed':dlg('تعديل المؤذن',FM,M[n],v=>{M[n]=cl(v);return setC('muezzins',M)});break;
+ case'mzrm':if(confirm('حذف هذا المؤذن؟')){M.splice(n,1);run(()=>setC('muezzins',M),'تم الحذف')}break;
+ case'mzup':case'mzdn':{const j=n+(a==='mzup'?-1:1);if(j<0||j>=M.length)break;[M[n],M[j]]=[M[j],M[n]];run(()=>setC('muezzins',M));break}
+ case'mzon':M[n].on=on;run(()=>setC('muezzins',M),'تم');break;
+ case'mzplay':try{if(AU)AU.pause();AU=new Audio(M[n].url);AU.play().catch(()=>toast('تعذّر تشغيل الصوت',1))}catch(e){toast('تعذّر تشغيل الصوت',1)}break;
+ case'knew':ak='__new';render();break;
+ case'kdel':if(confirm('حذف المفتاح "'+ak+'" من إعدادات التطبيق؟')){const k=ak;ak='';run(()=>delC(k),'تم الحذف')}break;
+ case'bk':dl('riwaa-backup-'+new Date().toISOString().slice(0,10)+'.json',{v:1,at:new Date().toISOString(),adhkar:D.a,config:D.c});break}}
+async function restore(f){if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(e){return toast('ملف غير صالح',1)}
+ if(!j||(!j.config&&!j.adhkar))return toast('هذا ليس ملف نسخة رِواء',1);if(!confirm('ستُكتب بيانات الملف فوق البيانات الحالية. متابعة؟'))return;
+ run(async()=>{for(const k of Object.keys(j.config||{}))await setC(k,j.config[k]);const a=j.adhkar||[];for(let i=0;i<a.length;i+=200)await api('adhkar?on_conflict=id',{method:'POST',body:JSON.stringify(a.slice(i,i+200)),h:{Prefer:'resolution=merge-duplicates,return=minimal'}});await load()},'تمت الاستعادة')}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,b.dataset.id,b)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='cf'){cf=t.value;pg=0;drawList()}else if(t.id==='ak'){ak=t.value;render()}else if(t.id==='rf'){restore(t.files[0]);t.value=''}else if(t.dataset&&t.dataset.a&&t.type==='checkbox')act(t.dataset.a,t.dataset.id,t)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;pg=0;drawList()}});
+document.addEventListener('submit',e=>{const f=e.target;
+ if(f.id==='lg'){e.preventDefault();auth({email:f.e.value.trim(),password:f.p.value},'password').then(boot).catch(x=>toast(x.message,1));return}
+ const k=f.dataset&&f.dataset.k;if(!k)return;e.preventDefault();
+ run(async()=>{if(CF[k])await setC(k,Object.assign({},D.c[k]||{},collect(f,CF[k][1])));else if(k==='reminders')await setC(k,remVals(f));else if(k==='ui')await setC(k,uiVals(f));
+  else if(k==='adv'){const kk=f.querySelector('[name=k]').value.trim();if(!kk)throw new Error('اكتب اسم المفتاح');let v;try{v=JSON.parse(f.querySelector('[name=v]').value)}catch(x){throw new Error('JSON غير صالح')}await setC(kk,v);ak=kk}},'تم الحفظ')});
+if(S)boot();else render();
+</script>
+</body>
+</html>
