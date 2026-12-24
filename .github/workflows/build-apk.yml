@@ -1,0 +1,103 @@
+name: Build Riwaa APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Check secrets
+        env:
+          S1: ${{ secrets.KEYSTORE_BASE64 }}
+          S2: ${{ secrets.KEYSTORE_PASSWORD }}
+          S3: ${{ secrets.KEY_ALIAS }}
+          S4: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          [ -n "$S1" ] || { echo "::error::Missing secret KEYSTORE_BASE64"; exit 1; }
+          [ -n "$S2" ] || { echo "::error::Missing secret KEYSTORE_PASSWORD"; exit 1; }
+          [ -n "$S3" ] || { echo "::error::Missing secret KEY_ALIAS"; exit 1; }
+          [ -n "$S4" ] || { echo "::error::Missing secret KEY_PASSWORD"; exit 1; }
+
+      - name: Capacitor setup
+        run: |
+          set -e
+          [ -f package.json ] || npm init -y >/dev/null
+          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
+          if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
+            printf '%s' '{"appId":"com.riwaa.app","appName":"رِواء","webDir":"www"}' > capacitor.config.json
+          fi
+          WEB=$(node -e "try{console.log(require('./capacitor.config.json').webDir||'www')}catch(e){console.log('www')}")
+          rm -rf "$WEB" && mkdir "$WEB"
+          rsync -a --exclude='.git' --exclude='.github' --exclude='node_modules' --exclude='android' --exclude="$WEB" \
+            --exclude='*.sh' --exclude='*.p12' --exclude='admin*.html' --exclude='*.sql' --exclude='adhan-online' --exclude='GitHub-secrets.txt' --exclude='package*.json' \
+            --exclude='capacitor.config.*' --exclude='*.md' ./ "$WEB"/
+          if grep -q "var ADHAN_BASE='';" "$WEB/index.html"; then
+            sed -i "s#var ADHAN_BASE='';#var ADHAN_BASE='https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/adhan-online/';#" "$WEB/index.html"
+          fi
+          [ -d android ] || npx cap add android
+
+      - name: Native code and resources
+        run: |
+          set -e
+          bash native-android.sh
+          mkdir -p android/app/src/main/res/raw
+          [ -f riwaa_notify.mp3 ] && cp riwaa_notify.mp3 android/app/src/main/res/raw/riwaa_notify.mp3 || true
+          for f in adhan.mp3 adhan_*.mp3; do
+            [ -f "$f" ] && cp "$f" "android/app/src/main/res/raw/$(echo "$f" | tr 'A-Z-' 'a-z_')"
+          done || true
+          for f in adhan/*.mp3; do
+            [ -f "$f" ] || continue
+            n=$(basename "$f" .mp3 | tr 'A-Z-' 'a-z_')
+            echo "$n" | grep -Eq '^[a-z0-9_]+$' && cp "$f" "android/app/src/main/res/raw/adhan_$n.mp3"
+          done || true
+          if [ -f assets/icon-only.png ] || [ -f assets/icon.png ]; then npx --yes @capacitor/assets generate --android; fi
+          sed -i "s/versionCode [0-9]*/versionCode $((100 + GITHUB_RUN_NUMBER))/; s/versionName \"[^\"]*\"/versionName \"1.0.${GITHUB_RUN_NUMBER}\"/" android/app/build.gradle
+          npx cap sync android
+
+      - name: Build release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/riwaa.p12"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          SRC=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -p -f 4 "$SRC" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/riwaa.p12" --ks-type PKCS12 \
+            --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASS \
+            --out Riwaa-release.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs Riwaa-release.apk | head -3
+          rm -f "$RUNNER_TEMP/riwaa.p12"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Riwaa-release-apk
+          path: Riwaa-release.apk
+          retention-days: 30
