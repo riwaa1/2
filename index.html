@@ -181,14 +181,13 @@ body.light .hm-t.t3 i{color:#4A5FC9}body.light .hm-t.t4 i{color:#C0476A}
 .hm-daily .q{font-size:25px;text-align:center}
 </style>
 <style>
-/* تصميم شاشة الترحيب */
-#splash{background:radial-gradient(120% 80% at 50% 0%,#1d3a35 0%,#0E1514 60%,#070b0a 100%)!important;overflow:hidden}
-#splash::before{content:'';position:absolute;width:320px;height:320px;border-radius:50%;border:1px solid rgba(201,169,97,.25);box-shadow:0 0 80px rgba(201,169,97,.12);animation:rwPulse 3.2s ease-in-out infinite}
-#splash img{filter:drop-shadow(0 0 24px rgba(201,169,97,.35))}
-#splash h1{letter-spacing:2px;font-weight:700}
-#splash p{max-width:520px;line-height:2;font-size:19px}
-#splash p::before{content:'';display:block;width:64px;height:2px;margin:0 auto 16px;background:#C9A961;border-radius:2px}
-@keyframes rwPulse{0%,100%{transform:scale(.96);opacity:.5}50%{transform:scale(1.04);opacity:1}}
+/* شاشة الترحيب: الشعار ثم الاسم، ثم ومضة بيضاء عند الخروج */
+#splash{background:#EEEDF4!important;color:#2B2B3A!important;transition:background .35s ease,opacity .6s ease .25s,visibility .6s!important}
+#splash img{width:180px;height:180px;border-radius:0;box-shadow:none;object-fit:contain;animation:rwIn .9s ease both!important}
+#splash h1{display:block!important;color:#2B2B3A!important;font-size:34px;font-weight:700;margin-top:18px;letter-spacing:1px;animation:rwIn .9s .3s ease both!important}
+#splash p,#splash::before{display:none!important}
+#splash.out{background:#FFFFFF!important;opacity:0;visibility:hidden}
+@keyframes rwIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -196,7 +195,6 @@ body.light .hm-t.t3 i{color:#4A5FC9}body.light .hm-t.t4 i{color:#C0476A}
 <div id="splash" role="dialog" aria-label="مرحباً">
 <img class="logo" alt="شعار رِواء">
 <h1>رِواء</h1>
-<p>السلام عليكم ورحمة الله، أهلاً بك. رفيقك اليومي للصلاة والقرآن والذكر.</p>
 </div>
 
 <main>
