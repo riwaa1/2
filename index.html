@@ -277,7 +277,7 @@ body.light .hm-t.t3 i{color:#4A5FC9}body.light .hm-t.t4 i{color:#C0476A}
 <h2>الإعدادات</h2>
 <div class="card"><label class="row"><input type="checkbox" id="light"> الوضع الفاتح (الداكن هو الافتراضي)</label></div>
 <div class="card"><p>حجم خط المصحف</p><input type="range" id="fs" min="22" max="48" value="30" style="width:100%"></div>
-<div class="card"><p>القارئ للاستماع للقرآن (المصحف)</p><select id="qrs" style="width:100%"><option value="Alafasy_128kbps">مشاري العفاسي</option><option value="Ali_Jaber_64kbps">علي الجابر</option><option value="Abdul_Basit_Murattal_64kbps">عبد الباسط عبد الصمد</option><option value="Yasser_Ad-Dussary_128kbps">ياسر الدوسري</option><option value="MaherAlMuaiqly128kbps">ماهر المعيقلي</option></select></div><div class="card"><p>المؤذن</p><select id="muez"><option>مشاري العفاسي</option><option>عبد الباسط</option><option>مكة المكرمة</option><option>المدينة المنورة</option></select><div class="row" style="margin-top:8px"><button class="btn ghost" id="muezp" type="button">▶ استمع</button></div><p class="mut" id="muezn">اختر المؤذن ثم اضغط استمع.</p></div>
+<div class="card"><p>أجواء رمضان والأعياد</p><select id="rwsz" style="width:100%"><option value="auto">تلقائي حسب التاريخ</option><option value="ram">رمضان</option><option value="fit">عيد الفطر</option><option value="adh">عيد الأضحى</option><option value="off">إيقاف الأجواء</option></select></div><div class="card"><p>القارئ للاستماع للقرآن (المصحف)</p><select id="qrs" style="width:100%"><option value="Alafasy_128kbps">مشاري العفاسي</option><option value="Ali_Jaber_64kbps">علي الجابر</option><option value="Abdul_Basit_Murattal_64kbps">عبد الباسط عبد الصمد</option><option value="Yasser_Ad-Dussary_128kbps">ياسر الدوسري</option><option value="MaherAlMuaiqly128kbps">ماهر المعيقلي</option></select></div><div class="card"><p>المؤذن</p><select id="muez"><option>مشاري العفاسي</option><option>عبد الباسط</option><option>مكة المكرمة</option><option>المدينة المنورة</option></select><div class="row" style="margin-top:8px"><button class="btn ghost" id="muezp" type="button">▶ استمع</button></div><p class="mut" id="muezn">اختر المؤذن ثم اضغط استمع.</p></div>
 <div class="card" id="admc"><p>الأذان لكل صلاة</p><p class="mut">«تنبيه فقط» يعرض إشعارًا بصوت إشعار رِواء دون الأذان الكامل. «بدون» يلغي تنبيه تلك الصلاة.</p></div>
 <div class="card"><label class="row"><input type="checkbox" id="sfx"> المؤثرات الصوتية عند اللمس</label></div>
 <div class="card"><p>التنبيهات</p>
@@ -2544,6 +2544,87 @@ window.__rwts={mix:mix};
 <script>
 /* اختيار القارئ المحفوظ */
 (function(){var q=document.getElementById('qrs');if(!q)return;q.value=localStorage.getItem('rwqr')||'Alafasy_128kbps';q.onchange=function(){try{localStorage.setItem('rwqr',this.value)}catch(e){}};})();
+</script>
+
+<style>
+#rwsCv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+</style>
+<canvas id="rwsCv"></canvas>
+<script>
+/* أجواء رمضان والعيدين: تتبع التاريخ الهجري، ويمكن اختيارها أو إيقافها من الإعدادات */
+(function(){
+var cv=document.getElementById('rwsCv');if(!cv)return;var c=cv.getContext('2d'),W=0,H=0,D=1,mode=null,parts=[],STAR=[],raf=0,t0=0,shoot=null,nextShoot=0;
+function size(){D=Math.min(devicePixelRatio||1,2);W=cv.width=innerWidth*D;H=cv.height=innerHeight*D;c.setTransform(1,0,0,1,0,0)}
+addEventListener('resize',size);size();
+function rnd(a,b){return a+Math.random()*(b-a)}
+function hijri(){try{var p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric'}).formatToParts(new Date());return{m:+p.find(function(x){return x.type==='month'}).value,d:+p.find(function(x){return x.type==='day'}).value}}catch(e){return null}}
+function auto(){var h=hijri();if(!h)return null;if(h.m===9)return'ram';if(h.m===10&&h.d<=3)return'fit';if(h.m===12&&h.d>=8&&h.d<=13)return'adh';return null}
+function current(){var v=localStorage.getItem('rwseason')||'auto';if(v==='off')return null;if(v==='auto')return auto();return v}
+function mk(){return{x:rnd(0,1),y:rnd(-.2,1),s:rnd(.7,1.25),v:rnd(.012,.03),sw:rnd(0,6),ph:rnd(0,6),d:Math.random()}}
+/* فانوس واقعي: خيط معلّق، وهج، جسم مضلّع بأضلاع، أغطية معدنية، وشرابة */
+function lantern(x,y,sc,t,ph){
+ var fl=.85+.15*Math.sin(t*5+ph)+.04*Math.sin(t*13+ph*2);
+ c.save();c.translate(x,y);
+ c.strokeStyle='rgba(200,170,90,.8)';c.lineWidth=1.6*D;c.beginPath();c.moveTo(0,-78*sc);c.lineTo(0,-52*sc);c.stroke();
+ c.translate(0,0);c.scale(sc,sc);
+ var halo=c.createRadialGradient(0,0,10,0,0,110);halo.addColorStop(0,'rgba(255,190,80,'+.45*fl+')');halo.addColorStop(1,'rgba(255,160,40,0)');
+ c.fillStyle=halo;c.beginPath();c.arc(0,0,110,0,Math.PI*2);c.fill();
+ var g=c.createRadialGradient(0,0,4,0,0,48);g.addColorStop(0,'rgba(255,250,210,'+fl+')');g.addColorStop(.6,'rgba(255,180,70,'+fl+')');g.addColorStop(1,'rgba(214,110,30,.95)');
+ c.fillStyle=g;c.beginPath();c.moveTo(-14,-52);c.lineTo(14,-52);c.lineTo(34,-30);c.lineTo(42,0);c.lineTo(34,30);c.lineTo(14,52);c.lineTo(-14,52);c.lineTo(-34,30);c.lineTo(-42,0);c.lineTo(-34,-30);c.closePath();c.fill();
+ c.strokeStyle='rgba(120,70,20,.55)';c.lineWidth=1.4;
+ [-22,0,22].forEach(function(x2){c.beginPath();c.moveTo(x2,-48);c.lineTo(x2*1.35,0);c.lineTo(x2,48);c.stroke()});
+ c.strokeStyle='rgba(230,190,90,.95)';c.lineWidth=2.5;c.beginPath();c.moveTo(-40,-30);c.lineTo(40,-30);c.moveTo(-40,30);c.lineTo(40,30);c.stroke();
+ c.fillStyle='#d9b45a';c.fillRect(-16,-60,32,9);c.fillRect(-16,51,32,9);
+ c.strokeStyle='#b8902e';c.lineWidth=1.6;c.beginPath();c.moveTo(-10,-60);c.lineTo(0,-74);c.lineTo(10,-60);c.stroke();
+ c.strokeStyle='rgba(180,140,60,.9)';c.lineWidth=1;for(var k=0;k<4;k++){var sx=-12+k*8;c.beginPath();c.moveTo(sx,60);c.quadraticCurveTo(sx*1.2,74+k%2*4,sx*.8,88);c.stroke()}
+ c.restore()}
+function moon(x,y,r){
+ var h=c.createRadialGradient(x,y,r*.6,x,y,r*2.6);h.addColorStop(0,'rgba(255,235,170,.35)');h.addColorStop(1,'rgba(255,235,170,0)');
+ c.fillStyle=h;c.beginPath();c.arc(x,y,r*2.6,0,Math.PI*2);c.fill();
+ c.save();c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.clip();
+ var g=c.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,'#fffbe6');g.addColorStop(1,'#e9cf8a');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
+ c.globalCompositeOperation='destination-out';c.beginPath();c.arc(x+r*.42,y-r*.16,r*.92,0,Math.PI*2);c.fill();c.restore();c.globalCompositeOperation='source-over'}
+function twinkle(x,y,r,a,col){var g=c.createRadialGradient(x,y,0,x,y,r*3);g.addColorStop(0,'rgba(255,255,255,'+a+')');g.addColorStop(.3,col);g.addColorStop(1,'rgba(0,0,0,0)');
+ c.fillStyle=g;c.beginPath();c.arc(x,y,r*3,0,Math.PI*2);c.fill();
+ c.fillStyle='rgba(255,255,255,'+a+')';c.beginPath();c.arc(x,y,r*.5,0,Math.PI*2);c.fill()}
+function sparkStar(x,y,r,col,a){c.save();c.globalAlpha=a;c.shadowColor=col;c.shadowBlur=10*D;c.fillStyle=col;c.beginPath();for(var i=0;i<10;i++){var an=i*Math.PI/5-Math.PI/2,rr=i%2?r*.42:r;c.lineTo(x+Math.cos(an)*rr,y+Math.sin(an)*rr)}c.closePath();c.fill();c.restore()}
+function sheep(x,y,s,t){c.save();c.translate(x,y);c.scale(s,s);
+ c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(0,44,62,8,0,0,Math.PI*2);c.fill();
+ c.fillStyle='#f4ead6';for(var i=0;i<9;i++){c.beginPath();c.arc(-44+i*11,-8+(i%2)*5,15,0,Math.PI*2);c.fill()}
+ c.fillStyle='#4a3626';c.beginPath();c.ellipse(46,-22,15,13,0,0,Math.PI*2);c.fill();
+ c.fillStyle='#f4ead6';c.beginPath();c.ellipse(34,-34,6,10,-.5,0,Math.PI*2);c.fill();
+ c.fillStyle='#fff';c.beginPath();c.arc(52,-26,2.4,0,Math.PI*2);c.fill();c.fillStyle='#1e140c';c.beginPath();c.arc(53,-26,1.3,0,Math.PI*2);c.fill();
+ c.fillStyle='#4a3626';[[-30,0],[-10,2],[18,0],[34,2]].forEach(function(p){c.fillRect(p[0],22,8,24+Math.sin(t*2+p[0])*.6)});
+ c.restore()}
+function frame(now){var t=(now-t0)/1000,m=Math.min(W,H);c.clearRect(0,0,W,H);
+ STAR.forEach(function(s){var a=.3+.6*Math.abs(Math.sin(t*(1+s.v*20)+s.p));
+  if(mode==='ram')twinkle(s.x*W,s.y*H*.58,s.r*D,a*.9,'rgba(200,220,255,.5)');
+  else sparkStar(s.x*W,s.y*H*.58,s.r*D*1.6,'rgba(255,225,150,1)',a*.8)});
+ if(mode==='ram')moon(W*.82,H*.13,m*.055);
+ if(mode==='fit')moon(W*.18,H*.12,m*.045);
+ if(mode==='adh')moon(W*.84,H*.12,m*.045);
+ if(mode==='ram'){parts.forEach(function(p){p.y+=p.v*.02;p.x+=Math.sin(t*.9+p.sw)*.0009;if(p.y>1.15){p.y=-.25;p.x=rnd(0,1)}
+  c.globalAlpha=.5+.5*p.d;lantern(p.x*W,p.y*H,m/520*p.s*(.55+.6*p.d),t,p.ph);c.globalAlpha=1})}
+ if(mode==='fit'){parts.forEach(function(p){p.y+=p.v*.02;p.x+=Math.sin(t+p.sw)*.0006;if(p.y>1.1){p.y=-.1;p.x=rnd(0,1)}
+  sparkStar(p.x*W,p.y*H,m/60*p.s,'rgba(255,215,120,1)',.9)})}
+ if(mode==='adh'){sheep(W*.5,H*.9,m/520,t);parts.forEach(function(p){p.y+=p.v*.01;if(p.y>1.1){p.y=-.1;p.x=rnd(0,1)}
+  c.fillStyle='rgba(255,230,180,.55)';c.beginPath();c.arc(p.x*W,p.y*H,2.2*D*p.s,0,Math.PI*2);c.fill()})}
+ if(mode==='ram'||mode==='fit'){
+  if(!shoot&&t>nextShoot){shoot={x:rnd(.2,.8)*W,y:rnd(0,.15)*H,t:0};nextShoot=t+rnd(6,11)}
+  if(shoot){shoot.t+=.03;var px=shoot.x+shoot.t*W*.5,py=shoot.y+shoot.t*H*.25;
+   var gr=c.createLinearGradient(px-120*D,py-60*D,px,py);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(255,255,240,.9)');
+   c.strokeStyle=gr;c.lineWidth=2*D;c.beginPath();c.moveTo(px-120*D,py-60*D);c.lineTo(px,py);c.stroke();
+   if(shoot.t>1.2)shoot=null}}
+ raf=requestAnimationFrame(frame)}
+function start(){cancelAnimationFrame(raf);mode=current();c.clearRect(0,0,W,H);cv.style.display=mode?'block':'none';if(!mode)return;
+ t0=performance.now();shoot=null;nextShoot=rnd(2,4);
+ STAR=[];for(var i=0;i<(mode==='ram'?60:40);i++)STAR.push({x:Math.random(),y:Math.random(),r:rnd(.6,1.9),p:rnd(0,6),v:rnd(.01,.05)});
+ var n=mode==='ram'?16:mode==='fit'?14:14;parts=[];for(var j=0;j<n;j++)parts.push(mk());raf=requestAnimationFrame(frame)}
+var sel=document.getElementById('rwsz');
+if(sel){sel.value=localStorage.getItem('rwseason')||'auto';sel.addEventListener('change',function(){localStorage.setItem('rwseason',this.value);start()})}
+start();
+window.rwSeason=start;
+})();
 </script>
 </body>
 </html>
