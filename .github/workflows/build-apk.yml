@@ -69,23 +69,13 @@ jobs:
             n=$(basename "$f" .mp3 | tr 'A-Z-' 'a-z_')
             echo "$n" | grep -Eq '^[a-z0-9_]+$' && cp "$f" "android/app/src/main/res/raw/adhan_$n.mp3"
           done || true
-          if [ -f assets/icon-only.png ] || [ -f assets/icon.png ]; then npx --yes @capacitor/assets generate --android; fi
+          sudo apt-get update -y && sudo apt-get install -y imagemagick
+          mkdir -p assets
+          convert icon-512.png -fuzz 12% -transparent white -resize 1024x1024 assets/icon-only.png
+          cp assets/icon-only.png assets/splash.png
+          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#EEEDF4' --iconBackgroundColorDark '#EEEDF4' --splashBackgroundColor '#EEEDF4' --splashBackgroundColorDark '#EEEDF4'
           sed -i "s/versionCode [0-9]*/versionCode $((100 + GITHUB_RUN_NUMBER))/; s/versionName \"[^\"]*\"/versionName \"1.0.${GITHUB_RUN_NUMBER}\"/" android/app/build.gradle
           npx cap sync android
-
-      - name: App icon
-        run: |
-          set -e
-          sudo apt-get update -y
-          sudo apt-get install -y imagemagick
-          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-            n=${d%%:*}; px=${d##*:}
-            D=android/app/src/main/res/mipmap-$n
-            mkdir -p "$D"
-            convert icon-512.png -resize ${px}x${px} "$D/ic_launcher.png"
-            cp "$D/ic_launcher.png" "$D/ic_launcher_round.png"
-          done
-          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml
 
       - name: Build release APK
         working-directory: android
