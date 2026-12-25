@@ -94,10 +94,6 @@ jobs:
           </adaptive-icon>
           XML
           cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-          if ! grep -q "ic_launcher_background" android/app/src/main/res/values/colors.xml 2>/dev/null; then
-            mkdir -p android/app/src/main/res/values
-            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#EEEDF4</color>\n</resources>\n' > android/app/src/main/res/values/colors.xml
-          fi
 
       - name: Build release APK
         working-directory: android
