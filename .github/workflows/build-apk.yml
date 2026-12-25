@@ -38,7 +38,7 @@ jobs:
 
       - name: Check new index.html
         run: |
-          grep -q 'id="jm"' index.html || { echo "::error::index.html قديم: ارفع النسخة الجديدة التي فيها سنن يوم الجمعة"; exit 1; }
+          grep -q 'id="jm"' index.html && grep -q "ld('iqama'" index.html && grep -q 'rwSheep' index.html || { echo "::error::index.html قديم: ارفع آخر نسخة"; exit 1; }
 
       - name: Capacitor setup
         run: |
