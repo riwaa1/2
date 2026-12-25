@@ -15,6 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check adhan fix
+        run: |
+          grep -q "stopAdhan" native-android.sh || { echo "::error::native-android.sh is the old version"; exit 1; }
+          grep -q "stopAdhan" index.html || { echo "::error::index.html is the old version"; exit 1; }
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -35,10 +40,6 @@ jobs:
           [ -n "$S2" ] || { echo "::error::Missing secret KEYSTORE_PASSWORD"; exit 1; }
           [ -n "$S3" ] || { echo "::error::Missing secret KEY_ALIAS"; exit 1; }
           [ -n "$S4" ] || { echo "::error::Missing secret KEY_PASSWORD"; exit 1; }
-
-      - name: Check new index.html
-        run: |
-          grep -q 'id="jm"' index.html && grep -q "ld('iqama'" index.html && grep -q 'rwSheep' index.html || { echo "::error::index.html قديم: ارفع آخر نسخة"; exit 1; }
 
       - name: Capacitor setup
         run: |
@@ -89,42 +90,16 @@ jobs:
             fg=$((px*108/108)); inner=$((px*2/3))
             convert icon-1024.png -resize ${inner}x${inner} -background none -gravity center -extent ${px}x${px} "$D/ic_launcher_foreground.png"
           done
-          # Vector adaptive icon: sharp at any size, full-bleed background, no edge lines
-          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26
+          # Adaptive background = logo's dark color, so no white box or lines around it
+          CB=android/app/src/main/res/values/ic_launcher_background.xml
+          if [ -f "$CB" ]; then sed -i 's#<color name="ic_launcher_background">[^<]*</color>#<color name="ic_launcher_background">\#0E1514</color>#' "$CB"; fi
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml
-          cat > android/app/src/main/res/drawable/rw_bg.xml <<'XML'
-          <?xml version="1.0" encoding="utf-8"?>
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <path android:pathData="M0,0H108V108H0Z">
-              <aapt:attr name="android:fillColor">
-                <gradient android:type="radial" android:centerX="54" android:centerY="46" android:gradientRadius="66" android:startColor="#19372F" android:endColor="#0C1313"/>
-              </aapt:attr>
-            </path>
-          </vector>
-          XML
-          cat > android/app/src/main/res/drawable/rw_fg.xml <<'XML'
-          <?xml version="1.0" encoding="utf-8"?>
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <group android:scaleX="0.10942" android:scaleY="0.10942" android:translateX="13.62" android:translateY="13.62">
-              <path android:pathData="M390,168 A204,204 0 1 0 564,430 C530,475 480,495 430,495 C338,495 264,420 264,326 C264,252 316,188 390,168 Z">
-                <aapt:attr name="android:fillColor">
-                  <gradient android:type="linear" android:startX="220" android:startY="220" android:endX="520" android:endY="540" android:startColor="#E5C887" android:endColor="#B08D47"/>
-                </aapt:attr>
-              </path>
-              <path android:pathData="M416,286 C434,318 477,368 477,410 C477,443 450,470 417,470 C384,470 357,443 357,410 C357,368 398,318 416,286 Z">
-                <aapt:attr name="android:fillColor">
-                  <gradient android:type="linear" android:startX="417" android:startY="286" android:endX="417" android:endY="470" android:startColor="#4AC4A4" android:endColor="#1F7A66"/>
-                </aapt:attr>
-              </path>
-              <path android:pathData="M385,402 C385,424 396,440 413,443" android:strokeColor="#B3FFFFFF" android:strokeWidth="9" android:strokeLineCap="round"/>
-            </group>
-          </vector>
-          XML
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@drawable/rw_bg"/>
-            <foreground android:drawable="@drawable/rw_fg"/>
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
           </adaptive-icon>
           XML
           cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -155,6 +130,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Riwaa-release-apk-1.0.${{ github.run_number }}
+          name: Riwaa-release-apk
           path: Riwaa-release.apk
           retention-days: 30
