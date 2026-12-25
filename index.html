@@ -1842,7 +1842,7 @@ function diamond(c,x,y,r){c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo
 function logo(c,x,y,r){c.save();c.fillStyle='#fff';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.arc(x+r*.42,y-r*.12,r*.84,0,Math.PI*2,true);c.fill('evenodd');
  c.beginPath();c.moveTo(x+r*.28,y+r*.05);c.bezierCurveTo(x+r*.05,y+r*.38,x+r*.2,y+r*.62,x+r*.42,y+r*.62);c.bezierCurveTo(x+r*.64,y+r*.62,x+r*.78,y+r*.38,x+r*.42,y-r*.1);c.closePath();c.fillStyle=GOLD;c.fill();c.restore()}
 function draw(cv,o,t,fmt){
- var W=1080,H=fmt==='s'?1920:1080,c=cv.getContext('2d'),th=TH[t];cv.width=W;cv.height=H;GOLD=th[4];
+ var W=1080,H=fmt==='s'?1920:1440,c=cv.getContext('2d'),th=TH[t];cv.width=W;cv.height=H;GOLD=th[4];
  c.fillStyle='#0a2a2a';c.fillRect(0,0,W,H);
  var IM=(BI>0&&BGS[BI-1]&&BGS[BI-1].naturalWidth)?BGS[BI-1]:null,SR=IM||BG,SW=SR.naturalWidth||SR.width,SH=SR.naturalHeight||SR.height,k=Math.max(W/SW,H/SH),iw=SW*k,ih=SH*k,lt=IM?lumOf(IM,W,H)>.56:false,TX=lt?'#14262e':'#fff';if(lt)GOLD=mixc(th[4],'#000000',.55);
  if(!IM)try{c.filter='hue-rotate('+th[1]+'deg) saturate('+th[2]+') brightness('+th[3]+')'}catch(e){RWE(e)}
@@ -2352,7 +2352,7 @@ function chip(t,f){var c=el('button','btn ghost',t);c.type='button';c.onclick=f;
 function msg(m){window.rwAlert(m)}
 /* ---------- بطاقات الصور ---------- */
 function wrap(x,s,mw){var w=String(s).split(' '),l=[],c='';w.forEach(function(t){var n=c?c+' '+t:t;if(c&&x.measureText(n).width>mw){l.push(c);c=t}else c=n});if(c)l.push(c);return l}
-function mk(o){var W=o.w||1080,H=o.h||1350,t=TH[o.th||'emerald'],c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d'),f='"IBM Plex Sans Arabic","Amiri",sans-serif';
+function mk(o){var W=o.w||1080,H=o.h||1440,t=TH[o.th||'emerald'],c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d'),f='"IBM Plex Sans Arabic","Amiri",sans-serif';
  var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,t[0]);g.addColorStop(1,t[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
  x.strokeStyle='#C9A961';x.lineWidth=4;x.strokeRect(36,36,W-72,H-72);x.lineWidth=1.5;x.strokeRect(52,52,W-104,H-104);
  x.direction='rtl';x.textAlign='center';var y=o.big!=null?H*.2:H*.36;
