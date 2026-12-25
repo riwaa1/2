@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -54,9 +54,11 @@ jobs:
           fi
           [ -d android ] || npx cap add android
 
-      - name: Native code and resources
+      - name: Native code, resources and icons
         run: |
           set -e
+          sudo apt-get update -y
+          sudo apt-get install -y imagemagick
           bash native-android.sh
           find android/app/src/main/java -name MainActivity.java -exec sed -i 's/protected void onPause()/public void onPause()/' {} +
           mkdir -p android/app/src/main/res/raw
@@ -69,19 +71,44 @@ jobs:
             n=$(basename "$f" .mp3 | tr 'A-Z-' 'a-z_')
             echo "$n" | grep -Eq '^[a-z0-9_]+$' && cp "$f" "android/app/src/main/res/raw/adhan_$n.mp3"
           done || true
-          sudo apt-get update -y && sudo apt-get install -y imagemagick
-          mkdir -p assets
-          convert icon-512.png -fuzz 12% -transparent white -resize 1024x1024 assets/icon-only.png
-          cp assets/icon-only.png assets/splash.png
-          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#EEEDF4' --iconBackgroundColorDark '#EEEDF4' --splashBackgroundColor '#EEEDF4' --splashBackgroundColorDark '#EEEDF4'
           sed -i "s/versionCode [0-9]*/versionCode $((100 + GITHUB_RUN_NUMBER))/; s/versionName \"[^\"]*\"/versionName \"1.0.${GITHUB_RUN_NUMBER}\"/" android/app/build.gradle
           npx cap sync android
+
+          # Icon: transparent white background, then write the launcher PNGs ourselves
+          convert icon-512.png -fuzz 12% -transparent white -resize 1024x1024 icon-1024.png
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}; px=${d##*:}
+            D=android/app/src/main/res/mipmap-$n
+            mkdir -p "$D"
+            convert icon-1024.png -resize ${px}x${px} "$D/ic_launcher.png"
+            cp "$D/ic_launcher.png" "$D/ic_launcher_round.png"
+            convert icon-1024.png -resize $((px*2/3))x$((px*2/3)) -gravity center -background '#EEEDF4' -extent ${px}x${px} "$D/ic_launcher_foreground.png"
+          done
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XML
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          if ! grep -q "ic_launcher_background" android/app/src/main/res/values/colors.xml 2>/dev/null; then
+            mkdir -p android/app/src/main/res/values
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#EEEDF4</color>\n</resources>\n' > android/app/src/main/res/values/colors.xml
+          fi
 
       - name: Build release APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          for i in 1 2 3; do
+            if ./gradlew assembleRelease --no-daemon --stacktrace; then exit 0; fi
+            echo "Gradle attempt $i failed, retrying in 30s..."
+            sleep 30
+          done
+          exit 1
 
       - name: Sign APK
         env:
