@@ -99,12 +99,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          for i in 1 2 3; do
-            if ./gradlew assembleRelease --no-daemon --stacktrace; then exit 0; fi
-            echo "Gradle attempt $i failed, retrying in 30s..."
-            sleep 30
-          done
-          exit 1
+          ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Sign APK
         env:
