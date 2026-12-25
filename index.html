@@ -180,6 +180,16 @@ body.light .hm-t.t3 i{color:#4A5FC9}body.light .hm-t.t4 i{color:#C0476A}
 .hm-tabs button.on{background:var(--bg2);color:var(--em);box-shadow:0 1px 6px rgba(0,0,0,.18)}
 .hm-daily .q{font-size:25px;text-align:center}
 </style>
+<style>
+/* تصميم شاشة الترحيب */
+#splash{background:radial-gradient(120% 80% at 50% 0%,#1d3a35 0%,#0E1514 60%,#070b0a 100%)!important;overflow:hidden}
+#splash::before{content:'';position:absolute;width:320px;height:320px;border-radius:50%;border:1px solid rgba(201,169,97,.25);box-shadow:0 0 80px rgba(201,169,97,.12);animation:rwPulse 3.2s ease-in-out infinite}
+#splash img{filter:drop-shadow(0 0 24px rgba(201,169,97,.35))}
+#splash h1{letter-spacing:2px;font-weight:700}
+#splash p{max-width:520px;line-height:2;font-size:19px}
+#splash p::before{content:'';display:block;width:64px;height:2px;margin:0 auto 16px;background:#C9A961;border-radius:2px}
+@keyframes rwPulse{0%,100%{transform:scale(.96);opacity:.5}50%{transform:scale(1.04);opacity:1}}
+</style>
 </head>
 <body>
 
@@ -269,7 +279,7 @@ body.light .hm-t.t3 i{color:#4A5FC9}body.light .hm-t.t4 i{color:#C0476A}
 <h2>الإعدادات</h2>
 <div class="card"><label class="row"><input type="checkbox" id="light"> الوضع الفاتح (الداكن هو الافتراضي)</label></div>
 <div class="card"><p>حجم خط المصحف</p><input type="range" id="fs" min="22" max="48" value="30" style="width:100%"></div>
-<div class="card"><p>المؤذن</p><select id="muez"><option>مشاري العفاسي</option><option>عبد الباسط</option><option>مكة المكرمة</option><option>المدينة المنورة</option></select><div class="row" style="margin-top:8px"><button class="btn ghost" id="muezp" type="button">▶ استمع</button></div><p class="mut" id="muezn">اختر المؤذن ثم اضغط استمع.</p></div>
+<div class="card"><p>القارئ للاستماع للقرآن (المصحف)</p><select id="qrs" style="width:100%"><option value="Alafasy_128kbps">مشاري العفاسي</option><option value="Ali_Jaber_64kbps">علي الجابر</option><option value="Abdul_Basit_Murattal_64kbps">عبد الباسط عبد الصمد</option><option value="Yasser_Ad-Dussary_128kbps">ياسر الدوسري</option><option value="MaherAlMuaiqly128kbps">ماهر المعيقلي</option></select></div><div class="card"><p>المؤذن</p><select id="muez"><option>مشاري العفاسي</option><option>عبد الباسط</option><option>مكة المكرمة</option><option>المدينة المنورة</option></select><div class="row" style="margin-top:8px"><button class="btn ghost" id="muezp" type="button">▶ استمع</button></div><p class="mut" id="muezn">اختر المؤذن ثم اضغط استمع.</p></div>
 <div class="card" id="admc"><p>الأذان لكل صلاة</p><p class="mut">«تنبيه فقط» يعرض إشعارًا بصوت إشعار رِواء دون الأذان الكامل. «بدون» يلغي تنبيه تلك الصلاة.</p></div>
 <div class="card"><label class="row"><input type="checkbox" id="sfx"> المؤثرات الصوتية عند اللمس</label></div>
 <div class="card"><p>التنبيهات</p>
@@ -1293,7 +1303,7 @@ m.querySelector('svg').onpointerup=function(e){if(Math.abs(e.clientY-y0)<30)coun
 $('mza').onchange=function(){o.auto=this.checked;put('mzo',o)};
 $('mzs').onchange=function(){o.snd=this.checked;put('mzo',o)};
 $('mzv').onchange=function(){S.v=this.checked;D()};
-$('mzp').onclick=function(){poc=document.createElement('div');poc.id='poc';poc.innerHTML='<div></div><button type="button">خروج</button>';document.body.appendChild(poc);
+$('mzp').onclick=function(){poc=document.createElement('div');poc.id='poc';poc.style.zIndex='2147483000';poc.innerHTML='<div></div><button type="button">خروج</button>';document.body.appendChild(poc);
  poc.onclick=count;poc.lastChild.onclick=function(e){e.stopPropagation();poc.remove();poc=null};draw()};
 ['chips','undo','rst','ca'].forEach(function(i){$(i).addEventListener('click',function(){setTimeout(draw)})});
 setInterval(function(){if(!t0)return;var n=Math.floor((Date.now()-t0)/1000);$('mzm').textContent=('0'+Math.floor(n/60)).slice(-2)+':'+('0'+n%60).slice(-2)},1000);
@@ -1706,13 +1716,15 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==und
 <script>
 /* استماع للقرآن بصوت مشاري العفاسي، آية بآية من everyayah.com */
 (function(){
-var $=function(i){return document.getElementById(i)},Q=window.rwQ(),BASE='https://everyayah.com/data/Alafasy_128kbps/';
+function rwQrName(){var k=localStorage.getItem('rwqr')||'Alafasy_128kbps';var m={Alafasy_128kbps:'مشاري العفاسي',Ali_Jaber_64kbps:'علي الجابر',Abdul_Basit_Murattal_64kbps:'عبد الباسط عبد الصمد','Yasser_Ad-Dussary_128kbps':'ياسر الدوسري',MaherAlMuaiqly128kbps:'ماهر المعيقلي'};return m[k]||'مشاري العفاسي'}
+function rwBase(){return 'https://everyayah.com/data/'+(localStorage.getItem('rwqr')||'Alafasy_128kbps')+'/'}
+var $=function(i){return document.getElementById(i)},Q=window.rwQ(),BU=0;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';return e}
 function p3(n){return('00'+n).slice(-3)}
 function last(){try{return JSON.parse(localStorage.getItem('aulast'))||{s:0,a:0}}catch(e){return{s:0,a:0}}}
 window.rwListen=function(s,a){
  if($('au'))return;var o=el('div');o.id='au';
- o.innerHTML='<div class="top"><button type="button" aria-label="إغلاق">⌄</button><div class="tabs"><button type="button" class="on">الغلاف</button><button type="button">الآيات</button></div><span style="width:44px"></span></div><div class="cover"><b></b><span>القرآن الكريم</span></div><div class="words" hidden></div><div><h2></h2><div class="ar">مشاري العفاسي</div></div><div class="bar"><i></i></div><div class="tm"><span></span><span></span></div><div class="ct"><button type="button" aria-label="تكرار الآية">⟲</button><button type="button" aria-label="السابقة">⏮</button><button type="button" class="pl" aria-label="تشغيل">▶</button><button type="button" aria-label="التالية">⏭</button><button type="button" aria-label="السور">☰</button></div>';
+ o.innerHTML='<div class="top"><button type="button" aria-label="إغلاق">⌄</button><div class="tabs"><button type="button" class="on">الغلاف</button><button type="button">الآيات</button></div><span style="width:44px"></span></div><div class="cover"><b></b><span>القرآن الكريم</span></div><div class="words" hidden></div><div><h2></h2><div class="ar">'+rwQrName()+'</div></div><div class="bar"><i></i></div><div class="tm"><span></span><span></span></div><div class="ct"><button type="button" aria-label="تكرار الآية">⟲</button><button type="button" aria-label="السابقة">⏮</button><button type="button" class="pl" aria-label="تشغيل">▶</button><button type="button" aria-label="التالية">⏭</button><button type="button" aria-label="السور">☰</button></div>';
  document.body.appendChild(o);
  var q=function(s){return o.querySelector(s)},tb=o.querySelectorAll('.tabs button'),cv=q('.cover'),wd=q('.words'),bt=o.querySelectorAll('.ct button'),pl=q('.pl'),au=new Audio(),rep=false,seq,i=0,S=s;
  var N=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.RiwaaAlarm,ms=navigator.mediaSession;
@@ -1721,7 +1733,7 @@ window.rwListen=function(s,a){
  function prog(){var d=au.duration||0;q('.bar i').style.width=Math.min(100,(i+(d?au.currentTime/d:0))/seq.length*100)+'%'}
  function svc(on){if(N)N.audio({on:on,title:Q[S].n+' — مشاري العفاسي'}).catch(function(e){RWE(e)})}
  function meta(){if(ms&&window.MediaMetadata)ms.metadata=new MediaMetadata({title:'سورة '+Q[S].n,artist:'مشاري العفاسي',album:'رِواء'})}
- function play(){var x=seq[i];show();prog();au.src=BASE+x.f+'.mp3';var p=au.play();if(p)p.catch(function(){q('.tm').children[0].textContent='تعذّر التشغيل، تحقق من الإنترنت';pl.textContent='▶';o.classList.remove('on')})}
+ function play(){var x=seq[i];show();prog();au.src=rwBase()+x.f+'.mp3';var p=au.play();if(p)p.catch(function(){q('.tm').children[0].textContent='تعذّر التشغيل، تحقق من الإنترنت';pl.textContent='▶';o.classList.remove('on')})}
  function go(n){i=Math.max(0,Math.min(seq.length-1,n));play()}
  if(ms){try{ms.setActionHandler('play',function(){au.play()});ms.setActionHandler('pause',function(){au.pause()});ms.setActionHandler('nexttrack',function(){go(i+1)});ms.setActionHandler('previoustrack',function(){go(i-1)})}catch(e){RWE(e)}}
  au.onplay=function(){pl.textContent='⏸';o.classList.add('on');svc(true);meta()};
@@ -2218,6 +2230,8 @@ function handled(){if(window.rwTop&&window.rwTop())return true;
  if(stack.length>1){var prev=stack[stack.length-2];stack.pop();if(goSec(prev))return true}
  return false}
 window.rwBack=handled;
+var CPA=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+if(CPA&&CPA.addListener){CPA.addListener('backButton',function(){if(handled()){arm();return}var n=Date.now();if(window.__rwLb&&n-window.__rwLb<2500){CPA.exitApp()}else{window.__rwLb=n;msg('اضغط مرة أخرى للخروج')}})}
 var arm=function(){try{history.pushState({rw:1},'')}catch(e){RWE(e)}};
 try{history.replaceState({rw:0},'');arm()}catch(e){RWE(e)}
 window.addEventListener('popstate',function(){if(handled()){arm()}else{msg('اضغط مرة أخرى للخروج');setTimeout(arm,2500)}});
@@ -2429,8 +2443,8 @@ B.chal=function(b){var ty='Q',du=30,c=card('<h3>تحدٍّ جديد</h3>'),tr=el
  Object.keys(CT).forEach(function(k){var x=chip(CT[k],function(){ty=k;mark()});x.dataset.k=k;tr.appendChild(x)});[7,15,30,60].forEach(function(n){var x=chip(n+' يومًا',function(){du=n;mark()});x.dataset.k=n;dr.appendChild(x)});
  c.appendChild(el('div','mut s','نوع التحدّي'));c.appendChild(tr);c.appendChild(el('div','mut s','المدة'));c.appendChild(dr);c.appendChild(go);b.appendChild(c);mark();
  go.onclick=function(){var code='RWC'+ty+du+'-'+ymd(new Date())+'-'+Math.random().toString(36).slice(2,5).toUpperCase().padEnd(3,'X'),p=parse(code);F.ch.push(p);sv();draw();sendCode(code)};
- var j=card('<h3>عندك رمز من صاحبك؟</h3>'),ci=el('input'),jb=el('button','btn','انضم');ci.placeholder='RWCP30-20261220-AB1';ci.style.direction='ltr';jb.type='button';j.appendChild(ci);j.appendChild(jb);b.appendChild(j);b.appendChild(l);
- jb.onclick=function(){var p=parse(ci.value);if(!p)return msg('الرمز غير صحيح.');if(F.ch.some(function(x){return x.code===p.code}))return msg('أنت منضم لهذا التحدّي.');F.ch.push(p);ci.value='';sv();draw()};
+ var j=card('<h3>عندك رمز من صاحبك؟</h3>'),ci=el('input'),jb=el('button','btn','انضم');ci.placeholder='الصق الرمز أو الرسالة كاملة';ci.style.direction='ltr';jb.type='button';j.appendChild(ci);j.appendChild(jb);b.appendChild(j);b.appendChild(l);
+ jb.onclick=function(){var raw=String(ci.value||'').toUpperCase().replace(/\s+/g,''),mm=/RWC[QPD]\d{1,3}-\d{8}-[A-Z0-9]{3}/.exec(raw),p=mm?parse(mm[0]):null;if(!p)return msg('لم أجد رمزًا صحيحًا. انسخ الرمز كما أرسله صاحبك، مثل: RWCP30-20261220-AB1');if(F.ch.some(function(x){return x.code===p.code}))return msg('أنت منضم لهذا التحدّي بالفعل');F.ch.push(p);ci.value='';sv();draw();msg('تم الانضمام إلى التحدّي ✓')};
  function draw(){l.textContent='';F.ch.forEach(function(x,i){var p=prog(x),w=card('<div class="rwr"><b>'+CT[x.type]+' · '+x.days+' يومًا</b><span class="chip" dir="ltr">'+x.code+'</span></div><div class="mut s">'+(p.done?(p.n===x.days?'أتممتَ التحدّي، بارك الله فيك':'انتهت المدة'):'اليوم '+Math.max(1,p.el)+' من '+x.days)+' · أنجزت '+p.n+' يومًا</div>'+bar(100*p.n/x.days)),r=el('div','row');
    r.appendChild(chip('إرسال الرمز',function(){sendCode(x.code)}));r.appendChild(chip('حذف',function(){F.ch.splice(i,1);sv();draw()}));w.appendChild(r);l.appendChild(w)})}
  b.appendChild(el('p','mut s','تحدٍّ بلا حساب ولا إنترنت: كلٌّ يتابع تقدّمه على جهازه، وتتقارنان بالتواصل.'));draw()};
@@ -2528,6 +2542,10 @@ mn.onclick=function(){dark=!dark;try{localStorage.setItem('tsdk',JSON.stringify(
 setInterval(upd,1500);theme();upd();
 window.__rwts={mix:mix};
 }catch(e){window.RWE&&window.RWE(e)}})();
+</script>
+<script>
+/* اختيار القارئ المحفوظ */
+(function(){var q=document.getElementById('qrs');if(!q)return;q.value=localStorage.getItem('rwqr')||'Alafasy_128kbps';q.onchange=function(){try{localStorage.setItem('rwqr',this.value)}catch(e){}};})();
 </script>
 </body>
 </html>
