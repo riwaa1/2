@@ -74,16 +74,20 @@ jobs:
           sed -i "s/versionCode [0-9]*/versionCode $((100 + GITHUB_RUN_NUMBER))/; s/versionName \"[^\"]*\"/versionName \"1.0.${GITHUB_RUN_NUMBER}\"/" android/app/build.gradle
           npx cap sync android
 
-          # Icon: transparent white background, then write the launcher PNGs ourselves
-          convert icon-512.png -fuzz 12% -transparent white -resize 1024x1024 icon-1024.png
+          # Icon: trim the white margins of the logo, keep it clean with no halo lines
+          convert icon-512.png -trim +repage -resize 1024x1024 -background '#0E1514' -gravity center -extent 1024x1024 icon-1024.png
           for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
             n=${d%%:*}; px=${d##*:}
             D=android/app/src/main/res/mipmap-$n
             mkdir -p "$D"
             convert icon-1024.png -resize ${px}x${px} "$D/ic_launcher.png"
             cp "$D/ic_launcher.png" "$D/ic_launcher_round.png"
-            convert icon-1024.png -resize $((px*2/3))x$((px*2/3)) -gravity center -background '#EEEDF4' -extent ${px}x${px} "$D/ic_launcher_foreground.png"
+            fg=$((px*108/108)); inner=$((px*2/3))
+            convert icon-1024.png -resize ${inner}x${inner} -background none -gravity center -extent ${px}x${px} "$D/ic_launcher_foreground.png"
           done
+          # Adaptive background = logo's dark color, so no white box or lines around it
+          CB=android/app/src/main/res/values/ic_launcher_background.xml
+          if [ -f "$CB" ]; then sed -i 's#<color name="ic_launcher_background">[^<]*</color>#<color name="ic_launcher_background">\#0E1514</color>#' "$CB"; fi
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
