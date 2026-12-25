@@ -73,6 +73,10 @@ public class AlarmReceiver extends BroadcastReceiver {
       String dl = "";
       if (!notifyOnly && mz.length() > 0 && mz.matches("[a-z0-9_]+")) {
         dl = ctx.getSharedPreferences("riwaa_adhan", 0).getString(mz, "");
+        if (dl.startsWith("/")) {
+          java.io.File f = new java.io.File(dl);
+          dl = f.exists() ? Uri.fromFile(f).toString() : "";
+        }
         if (dl.length() > 0) key = mz;
       }
       if (!notifyOnly) {
@@ -85,7 +89,7 @@ public class AlarmReceiver extends BroadcastReceiver {
       chName = notifyOnly ? "تنبيه وقت الصلاة (بدون أذان)" : ("الأذان وأوقات الصلاة" + (key.length() > 0 ? " · " + mzName(key) : ""));
       usage = AudioAttributes.USAGE_NOTIFICATION;
       if (dl.length() > 0) {
-        snd = Uri.parse(dl);
+        snd = dl.startsWith("content:") ? Uri.parse(dl) : RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         svcUri = dl;
         chId = "riwaa_prayer_dl_" + mz;
       } else if (rid != 0) {
@@ -293,21 +297,16 @@ public class AlarmPlugin extends Plugin {
     try {
       String key = call.getString("key", "");
       if (!key.matches("[a-z0-9_]+")) { call.reject("key"); return; }
-      if (Build.VERSION.SDK_INT < 29) { call.reject("old"); return; }
       byte[] b = android.util.Base64.decode(call.getString("data", ""), android.util.Base64.DEFAULT);
-      android.content.SharedPreferences sp = getContext().getSharedPreferences("riwaa_adhan", 0);
-      String old = sp.getString(key, "");
-      if (old.length() > 0) { try { getContext().getContentResolver().delete(android.net.Uri.parse(old), null, null); } catch (Exception e) { } }
-      android.content.ContentValues v = new android.content.ContentValues();
-      v.put(android.provider.MediaStore.Audio.Media.DISPLAY_NAME, "riwaa_adhan_" + key + ".mp3");
-      v.put(android.provider.MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg");
-      v.put(android.provider.MediaStore.Audio.Media.RELATIVE_PATH, "Notifications/Riwaa");
-      v.put(android.provider.MediaStore.Audio.Media.IS_NOTIFICATION, 1);
-      android.net.Uri u = getContext().getContentResolver().insert(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, v);
-      java.io.OutputStream o = getContext().getContentResolver().openOutputStream(u);
-      o.write(b);
-      o.close();
-      sp.edit().putString(key, u.toString()).apply();
+      if (b.length == 0) { call.reject("empty"); return; }
+      java.io.File f = new java.io.File(getContext().getFilesDir(), "adhan_" + key + ".mp3");
+      if (!f.exists() || f.length() != b.length) {
+        java.io.File tmp = new java.io.File(f.getPath() + ".tmp");
+        java.io.FileOutputStream o = new java.io.FileOutputStream(tmp);
+        try { o.write(b); o.getFD().sync(); } finally { o.close(); }
+        if (!tmp.renameTo(f)) { call.reject("rename"); return; }
+      }
+      getContext().getSharedPreferences("riwaa_adhan", 0).edit().putString(key, f.getAbsolutePath()).apply();
       call.resolve();
     } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
   }
@@ -316,12 +315,17 @@ public class AlarmPlugin extends Plugin {
   public void deleteAdhan(PluginCall call) {
     try {
       String key = call.getString("key", "");
-      android.content.SharedPreferences sp = getContext().getSharedPreferences("riwaa_adhan", 0);
-      String old = sp.getString(key, "");
-      if (old.length() > 0) { try { getContext().getContentResolver().delete(android.net.Uri.parse(old), null, null); } catch (Exception e) { } }
-      sp.edit().remove(key).apply();
+      if (!key.matches("[a-z0-9_]+")) { call.reject("key"); return; }
+      new java.io.File(getContext().getFilesDir(), "adhan_" + key + ".mp3").delete();
+      getContext().getSharedPreferences("riwaa_adhan", 0).edit().remove(key).apply();
       call.resolve();
     } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+  }
+
+  @PluginMethod
+  public void stopAdhan(PluginCall call) {
+    getContext().stopService(new Intent(getContext(), AdhanService.class));
+    call.resolve();
   }
 
   @PluginMethod
@@ -3005,7 +3009,7 @@ public class AdhanService extends Service implements AudioManager.OnAudioFocusCh
       am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
       AudioAttributes aa = new AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
         .build();
       if (Build.VERSION.SDK_INT >= 26) {
         afr = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
@@ -3057,8 +3061,6 @@ public class AdhanService extends Service implements AudioManager.OnAudioFocusCh
       if (mp == null) return;
       if (c == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
         if (mp.isPlaying()) { mp.pause(); paused = true; }
-      } else if (c == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
-        mp.setVolume(0.3f, 0.3f);
       } else if (c == AudioManager.AUDIOFOCUS_GAIN) {
         mp.setVolume(1f, 1f);
         if (paused) { paused = false; mp.start(); }

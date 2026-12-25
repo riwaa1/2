@@ -549,7 +549,7 @@ function ui(c){
 /* ---- المؤذنون ---- */
 var MZ=[],MA=null;
 /* مؤذنون مدمجون في التطبيق (يعملون دون إنترنت): adhan/<key>.mp3 */
-var MZB=[],MZN={'مشاري العفاسي':'alafasy','عبد الباسط':'basit','مكة المكرمة':'makkah','المدينة المنورة':'madinah'};
+var MZB=[],MZN={'مشاري العفاسي':'alafasy','عبد الباسط':'basit','مكة المكرمة':'makkah','المدينة المنورة':'madinah','أذان الشيخ محمد رفعت':'rifaat','أذان الشيخ أحمد النفيس':'nafees','أذان المسجد الحرام':'haram'};
 function mzKeyOf(nm){var k='',m=MZ.filter(function(x){return x.name==nm})[0];nm=String(nm||'');
  if(m&&m.key&&/^[a-z0-9_]+$/.test(String(m.key)))k=String(m.key);
  else if(MZN[nm])k=MZN[nm];
@@ -557,13 +557,14 @@ function mzKeyOf(nm){var k='',m=MZ.filter(function(x){return x.name==nm})[0];nm=
  return k&&MZB.indexOf(k)>=0?k:''}
 function mzLocal(nm){var k=mzKeyOf(nm);return k?((window.__DLU&&window.__DLU[k])||'adhan/'+k+'.mp3'):''}
 window.rwMZ={add:function(key,name){window.__DL=window.__DL||{};window.__DL[key]=1;if(MZB.indexOf(key)<0)MZB.push(key);MZN[name]=key},rm:function(key,name){if(window.__DL)delete window.__DL[key];MZB=MZB.filter(function(x){return x!==key});delete MZN[name]}};
-function mzx(o){var k=mzKeyOf(($('muez')||{}).value);if(k)o.mz=k;return o}
+function mzx(o){var nm=ld('muez',($('muez')||{}).value),k=mzKeyOf(nm)||MZN[nm];if(k)o.mz=k;return o}
 try{fetch('adhan/list.json').then(function(r){return r.ok?r.json():[]}).then(function(a){if(Array.isArray(a)){MZB=a.filter(function(x){return typeof x==='string'&&/^[a-z0-9_]+$/.test(x)}).concat(Object.keys(window.__DL||{}));if(typeof RA!=='undefined'&&RA)schedAlarms()}}).catch(function(e){RWE(e)})}catch(e){RWE(e)}
 function muezSync(c){
   if(!Array.isArray(c.muezzins))return;
   var s=$('muez'),cur=ld('muez',s.value);
   MZ=c.muezzins.filter(function(m){return m&&m.name&&m.on!==false});
   s.innerHTML='';MZ.forEach(function(m){var o=document.createElement('option');o.value=o.textContent=m.name;s.appendChild(o)});
+  Object.keys(MZN).forEach(function(nm){if((window.__DL||{})[MZN[nm]]&&![].some.call(s.options,function(o){return o.value===nm})){var o=document.createElement('option');o.value=o.textContent=nm;s.appendChild(o)}});
   s.value=cur;if(s.selectedIndex<0&&MZ.length)s.selectedIndex=0;
   if(s._upd)s._upd();
 }
@@ -572,6 +573,7 @@ $('muezp').onclick=function(){
   if(MA){mzStop();return}
   var n=$('muez').value,m=MZ.filter(function(x){return x.name==n})[0],u=mzLocal(n)||(m&&m.url);
   if(!u){$('muezn').textContent='لا يوجد صوت لهذا المؤذن بعد.';return}
+  try{var _n=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.RiwaaAlarm;if(_n&&_n.stopAdhan)_n.stopAdhan().catch(function(){})}catch(e){}
   MA=new Audio(u);$('muezp').textContent='■ إيقاف';$('muezn').textContent='جارٍ التشغيل…';
   MA.onended=function(){mzStop();$('muezn').textContent='انتهى التشغيل.'};
   MA.onerror=function(){mzStop();$('muezn').textContent='تعذّر تشغيل الصوت. تحقق من الاتصال.'};
@@ -589,7 +591,7 @@ function ral(title,msg,cn,adh){
   var h=document.createElement('h2');h.textContent=title;var p=document.createElement('p');p.textContent=msg;p.style.margin='8px 0 14px';b.appendChild(h);b.appendChild(p);
   function bt(x,c,f){var e=document.createElement('button');e.type='button';e.className='btn '+c;e.textContent=x;e.style.margin='4px';e.onclick=f;b.appendChild(e)}
   if(cn&&AD[cn])bt('فتح الأذكار','',function(){d.remove();cat=cn;tab('adh');drawA()});
-  if(adh&&(mzLocal($('muez').value)||MZ.some(function(m){return m.name==$('muez').value&&m.url})))bt('▶ استمع للأذان','ghost',function(){$('muezp').onclick()});
+  if(adh&&!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.RiwaaAlarm)&&(mzLocal($('muez').value)||MZ.some(function(m){return m.name==$('muez').value&&m.url})))bt('▶ استمع للأذان','ghost',function(){$('muezp').onclick()});
   bt('إغلاق','ghost',function(){mzStop();d.remove()});
   d.appendChild(b);document.body.appendChild(d)
 }
@@ -2245,7 +2247,10 @@ var db=null;
 function open(cb){if(db)return cb(db);try{var r=indexedDB.open('rwadhan',1);r.onupgradeneeded=function(){r.result.createObjectStore('f')};r.onsuccess=function(){db=r.result;cb(db)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
 function tx(mode,fn,done){open(function(d){if(!d)return done&&done(null);var t=d.transaction('f',mode),s=t.objectStore('f'),q=fn(s);t.oncomplete=function(){done&&done(q&&q.result)};t.onerror=function(){done&&done(null)}})}
 var have={};
-function register(k,name,blob){have[k]=1;window.__DLU=window.__DLU||{};if(window.__DLU[k])try{URL.revokeObjectURL(window.__DLU[k])}catch(e){RWE(e)}window.__DLU[k]=URL.createObjectURL(blob);if(window.rwMZ)window.rwMZ.add(k,name);var s=$('muez');if(s&&![].some.call(s.options,function(o){return o.value===name})){var o=document.createElement('option');o.value=o.textContent=name;s.appendChild(o)}}
+function register(k,name,blob){have[k]=1;window.__DLU=window.__DLU||{};if(window.__DLU[k])try{URL.revokeObjectURL(window.__DLU[k])}catch(e){RWE(e)}window.__DLU[k]=URL.createObjectURL(blob);if(window.rwMZ)window.rwMZ.add(k,name);var s=$('muez');if(s&&![].some.call(s.options,function(o){return o.value===name})){var o=document.createElement('option');o.value=o.textContent=name;s.appendChild(o)}
+ var sv0='';try{sv0=JSON.parse(localStorage.getItem('muez'))}catch(e){}
+ var nv=N();function again(){if(s&&sv0===name){s.value=name;if(s._upd)s._upd();s.dispatchEvent(new Event('change'))}}
+ if(nv&&nv.saveAdhan)b64(blob,function(d){nv.saveAdhan({key:k,data:d}).then(again).catch(function(e){RWE(e);again()})});else again()}
 function b64(blob,cb){var r=new FileReader();r.onload=function(){cb(String(r.result).split(',')[1])};r.readAsDataURL(blob)}
 /* الواجهة */
 var host=$('muez')&&$('muez').closest('.in');if(!host)return;
@@ -2259,11 +2264,11 @@ function draw(){list.textContent='';
  if(!BASE)note.textContent='لم يُضبط مصدر تحميل الأذان بعد (ADHAN_BASE).';else note.textContent='';
  CAT.forEach(function(c){var r=el('div','dlr'),t=el('div','t'),has=!!have[c.k];t.appendChild(el('b','',c.n));t.appendChild(el('small','',c.d));var pb=el('div','bar'),pi=el('i');pb.appendChild(pi);pb.hidden=true;t.appendChild(pb);r.appendChild(t);
   function btn(ic,label,fn,on){var b=el('button');b.innerHTML=ic;b.setAttribute('aria-label',label);b.title=label;if(on)b.className='on';b.onclick=fn;r.appendChild(b);return b}
-  btn(playing===c.k?IC.stop:IC.play,'استماع',function(){if(playing===c.k){stopA();return}var u=(window.__DLU||{})[c.k]||(BASE&&BASE+c.k+'.mp3');if(!u){note.textContent='حمّل الأذان أولًا أو اضبط مصدر التحميل';return}audio.src=u;playing=c.k;audio.play().catch(function(){playing='';draw()});draw()});
+  btn(playing===c.k?IC.stop:IC.play,'استماع',function(){if(playing===c.k){stopA();return}var u=(window.__DLU||{})[c.k]||(BASE&&BASE+c.k+'.mp3');if(!u){note.textContent='حمّل الأذان أولًا أو اضبط مصدر التحميل';return}try{var _n=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.RiwaaAlarm;if(_n&&_n.stopAdhan)_n.stopAdhan().catch(function(){})}catch(e){}audio.src=u;playing=c.k;audio.play().catch(function(){playing='';draw()});draw()});
   if(has){btn(IC.ok,'اختيار',function(){var s=$('muez');s.value=c.n;s.dispatchEvent(new Event('change'));draw()},sel()===c.n);btn(IC.del,'حذف',function(){if(sel()===c.n)return void(note.textContent='اختر مؤذنًا آخر أولًا ثم احذف');tx('readwrite',function(s){return s.delete(c.k)},function(){delete have[c.k];try{URL.revokeObjectURL(window.__DLU[c.k])}catch(e){RWE(e)}delete window.__DLU[c.k];if(window.rwMZ)window.rwMZ.rm(c.k,c.n);var s=$('muez');[].forEach.call(s.options,function(o){if(o.value===c.n)o.remove()});var n=N();if(n&&n.deleteAdhan)n.deleteAdhan({key:c.k}).catch(function(e){RWE(e)});draw()})})}
   else btn(IC.dl,'تحميل',function(){if(!BASE){note.textContent='لم يُضبط مصدر التحميل بعد';return}var self=this;self.disabled=true;pb.hidden=false;
    fetch(BASE+c.k+'.mp3').then(function(res){if(!res.ok)throw 0;var tot=+res.headers.get('content-length')||0;if(!res.body||!tot)return res.blob();var rd=res.body.getReader(),parts=[],got=0;return (function pump(){return rd.read().then(function(x){if(x.done)return new Blob(parts,{type:'audio/mpeg'});parts.push(x.value);got+=x.value.length;pi.style.width=Math.round(got/tot*100)+'%';return pump()})})()}).then(function(blob){
-    tx('readwrite',function(s){return s.put(blob,c.k)},function(){register(c.k,c.n,blob);var n=N();if(n&&n.saveAdhan)b64(blob,function(d){n.saveAdhan({key:c.k,data:d}).catch(function(e){RWE(e)})});draw()})}).catch(function(){self.disabled=false;pb.hidden=true;note.textContent='تعذّر التحميل، تحقق من الإنترنت وحاول مرة أخرى'})});
+    tx('readwrite',function(s){return s.put(blob,c.k)},function(){register(c.k,c.n,blob);draw()})}).catch(function(){self.disabled=false;pb.hidden=true;note.textContent='تعذّر التحميل، تحقق من الإنترنت وحاول مرة أخرى'})});
   list.appendChild(r)})}
 /* استرجاع ما حُمّل سابقًا عند التشغيل */
 tx('readonly',function(s){return s.getAllKeys()},function(keys){(keys||[]).forEach(function(k){var c=CAT.filter(function(x){return x.k===k})[0];if(!c)return;tx('readonly',function(s){return s.get(k)},function(b){if(b){register(k,c.n,b);draw()}})});draw()});
