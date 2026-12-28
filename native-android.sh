@@ -87,7 +87,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (rid == 0) rid = ctx.getResources().getIdentifier("adhan", "raw", ctx.getPackageName());
       }
       chName = notifyOnly ? "تنبيه وقت الصلاة (بدون أذان)" : ("الأذان وأوقات الصلاة" + (key.length() > 0 ? " · " + mzName(key) : ""));
-      usage = AudioAttributes.USAGE_NOTIFICATION;
+      if (notifyOnly) usage = AudioAttributes.USAGE_NOTIFICATION;
       if (dl.length() > 0) {
         snd = dl.startsWith("content:") ? Uri.parse(dl) : RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         svcUri = dl;
@@ -106,6 +106,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
       }
     }
+    if (prayer && !notifyOnly) chId += "_a";
     boolean quiet = prayer && nag > 0;
     if (quiet) {
       chId = "riwaa_prayer_rm1";
@@ -201,7 +202,9 @@ public class AlarmReceiver extends BroadcastReceiver {
     AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
     Intent open = new Intent(c, MainActivity.class);
     PendingIntent show = PendingIntent.getActivity(c, rc, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), opIntent(c, rc, data, PendingIntent.FLAG_UPDATE_CURRENT));
+    PendingIntent op = opIntent(c, rc, data, PendingIntent.FLAG_UPDATE_CURRENT);
+    try { am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), op); }
+    catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, op); }
   }
 
   static void cancelAll(Context c) {
@@ -320,6 +323,13 @@ public class AlarmPlugin extends Plugin {
       getContext().getSharedPreferences("riwaa_adhan", 0).edit().remove(key).apply();
       call.resolve();
     } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+  }
+
+  @PluginMethod
+  public void isTv(PluginCall call) {
+    JSObject o = new JSObject();
+    o.put("tv", AdhanTvActivity.isTv(getContext()));
+    call.resolve(o);
   }
 
   @PluginMethod
@@ -614,6 +624,13 @@ public class MainActivity extends BridgeActivity {
       getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
     } catch (Exception ex) {}
     handleAlarm(getIntent());
+    if (Build.VERSION.SDK_INT >= 23 && AdhanTvActivity.isTv(this) && !android.provider.Settings.canDrawOverlays(this)
+        && !getSharedPreferences("riwaa_tv", 0).getBoolean("asked", false)) {
+      getSharedPreferences("riwaa_tv", 0).edit().putBoolean("asked", true).apply();
+      try {
+        startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName())));
+      } catch (Exception ex) {}
+    }
   }
 
   @Override
@@ -702,8 +719,8 @@ public class StopReceiver extends BroadcastReceiver {
 }
 JAVA
 M=android/app/src/main/AndroidManifest.xml
-sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>\n    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>\n</manifest>#' $M
-sed -i 's#</application>#    <receiver android:name="com.riwaa.app.AlarmReceiver" android:exported="false"/>\n    <receiver android:name="com.riwaa.app.StopReceiver" android:exported="false"/>\n    <receiver android:name="com.riwaa.app.BootReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>\n</application>#' $M
+sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>\n    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>\n</manifest>#' $M
+sed -i 's#</application>#    <receiver android:name="com.riwaa.app.AlarmReceiver" android:exported="false"/>\n    <receiver android:name="com.riwaa.app.StopReceiver" android:exported="false"/>\n    <receiver android:name="com.riwaa.app.BootReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/><action android:name="android.intent.action.QUICKBOOT_POWERON"/></intent-filter></receiver>\n</application>#' $M
 
 # ---- ويدجت مواقيت الصلاة ----
 cat > $PKG/PrayerWidget.java <<'JAVA'
@@ -2972,6 +2989,7 @@ public class AdhanService extends Service implements AudioManager.OnAudioFocusCh
       PendingIntent stopPi = PendingIntent.getBroadcast(this, 7003, new Intent(this, StopReceiver.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
       String t = i == null ? null : i.getStringExtra("t");
       if (t == null || t.length() == 0) t = "الأذان";
+      if (i != null) AdhanTvActivity.show(this, t);
       Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, ch) : new Notification.Builder(this);
       b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
         .setContentTitle(t)
@@ -3008,7 +3026,7 @@ public class AdhanService extends Service implements AudioManager.OnAudioFocusCh
     try {
       am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
       AudioAttributes aa = new AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+        .setUsage(AudioAttributes.USAGE_ALARM)
         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
         .build();
       if (Build.VERSION.SDK_INT >= 26) {
@@ -3018,7 +3036,7 @@ public class AdhanService extends Service implements AudioManager.OnAudioFocusCh
           .build();
         am.requestAudioFocus(afr);
       } else {
-        am.requestAudioFocus(this, AudioManager.STREAM_NOTIFICATION, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+        am.requestAudioFocus(this, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
       }
       MediaPlayer m = new MediaPlayer();
       mp = m;
@@ -3091,6 +3109,7 @@ public class AdhanService extends Service implements AudioManager.OnAudioFocusCh
 
   @Override
   public void onDestroy() {
+    AdhanTvActivity.close();
     hd.removeCallbacks(killer);
     release();
     live = false;
@@ -3162,3 +3181,86 @@ public class AudioService extends Service {
 JAVA
 sed -i 's#</manifest>#    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>\n</manifest>#' $M
 sed -i 's#</application>#    <service android:name="com.riwaa.app.AudioService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>\n</application>#' $M
+
+# ---------- Android TV ----------
+cat > $PKG/AdhanTvActivity.java <<'JAVA'
+package com.riwaa.app;
+
+import android.app.Activity;
+import android.app.UiModeManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+public class AdhanTvActivity extends Activity {
+  private static AdhanTvActivity current;
+
+  public static boolean isTv(Context c) {
+    UiModeManager u = (UiModeManager) c.getSystemService(Context.UI_MODE_SERVICE);
+    return (u != null && u.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION)
+        || c.getPackageManager().hasSystemFeature("android.software.leanback");
+  }
+
+  public static void show(Context c, String title) {
+    if (!isTv(c)) return;
+    try {
+      c.startActivity(new Intent(c, AdhanTvActivity.class).putExtra("t", title)
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+    } catch (Exception e) {}
+  }
+
+  public static void close() {
+    if (current != null) current.finish();
+  }
+
+  @Override
+  protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    current = this;
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+    LinearLayout box = new LinearLayout(this);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setGravity(Gravity.CENTER);
+    box.setBackgroundColor(0xFF0B2B22);
+    TextView t = new TextView(this);
+    t.setText(getIntent().getStringExtra("t"));
+    t.setTextSize(40);
+    t.setTextColor(0xFFE3B95B);
+    t.setGravity(Gravity.CENTER);
+    t.setPadding(48, 48, 48, 48);
+    Button stop = new Button(this);
+    stop.setText("إيقاف الأذان");
+    stop.setTextSize(24);
+    stop.setOnClickListener(v -> {
+      stopService(new Intent(this, AdhanService.class));
+      finish();
+    });
+    box.addView(t);
+    box.addView(stop, new LinearLayout.LayoutParams(-2, -2));
+    setContentView(box);
+    stop.requestFocus();
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (current == this) current = null;
+    super.onDestroy();
+  }
+}
+JAVA
+M=android/app/src/main/AndroidManifest.xml
+sed -i 's#</application>#    <activity android:name="com.riwaa.app.AdhanTvActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity=""/>\n</application>#' $M
+sed -i 's#</manifest>#    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>\n    <uses-feature android:name="android.software.leanback" android:required="false"/>\n    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>\n    <uses-feature android:name="android.hardware.location" android:required="false"/>\n    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>\n    <uses-feature android:name="android.hardware.location.network" android:required="false"/>\n</manifest>#' $M
+sed -i 's#<category android:name="android.intent.category.LAUNCHER" */>#<category android:name="android.intent.category.LAUNCHER"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/>#' $M
+sed -i 's#<application#<application android:banner="@drawable/tv_banner"#' $M
+mkdir -p android/app/src/main/res/drawable-xhdpi
+convert icon-512.png -resize 160x160 -background '#0E1514' -gravity center -extent 320x180 android/app/src/main/res/drawable-xhdpi/tv_banner.png
+grep -q LEANBACK_LAUNCHER $M || { echo "TV launcher not added"; exit 1; }
